@@ -9,14 +9,18 @@ export type AuthResponse = {
   expiresIn: string;
 };
 
-export async function api<T>(path: string, body?: unknown): Promise<T> {
+export async function api<T>(
+  path: string,
+  body?: unknown,
+  options?: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" },
+): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {};
   if (body) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(path, {
-    method: body ? "POST" : "GET",
+    method: options?.method ?? (body ? "POST" : "GET"),
     headers,
     body: body ? JSON.stringify(body) : undefined,
   });

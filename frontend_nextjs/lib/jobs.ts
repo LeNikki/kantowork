@@ -1,3 +1,5 @@
+import { api } from "@/lib/api";
+
 export type JobStatus = "active" | "hiring" | "closed" | "expired";
 
 export type JobArrangement = "Remote" | "On-site";
@@ -13,7 +15,97 @@ export type JobPost = {
   status: JobStatus;
   applicants: number;
   postedAt: string;
+  employerName?: string | null;
+  createdAt?: string;
 };
+
+/** Shape returned by GET /api/jobs. */
+export type ApiJob = {
+  id: number;
+  employerId: number | null;
+  employerName: string | null;
+  title: string;
+  description: string;
+  category: string;
+  budget: string;
+  location: string;
+  arrangement: JobArrangement;
+  status: JobStatus;
+  applicants: number;
+  createdAt: string;
+};
+
+export type NewJobInput = {
+  title: string;
+  description: string;
+  category: string;
+  budget: string;
+  location: string;
+  arrangement: JobArrangement;
+};
+
+export type JobFilters = {
+  q?: string;
+  category?: string;
+  arrangement?: JobArrangement | "";
+  /** "open" matches both active and hiring posts. */
+  status?: JobStatus | "open" | "";
+  mine?: boolean;
+};
+
+export function postedLabel(iso: string) {
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return "Posted recently";
+
+  const minutes = Math.max(0, Math.floor((Date.now() - time) / 60_000));
+  if (minutes < 1) return "Posted just now";
+  if (minutes < 60) return `Posted ${minutes}m ago`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Posted ${hours}h ago`;
+
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `Posted ${days}d ago`;
+
+  return `Posted ${Math.floor(days / 7)}w ago`;
+}
+
+export function toJobPost(job: ApiJob): JobPost {
+  return {
+    id: job.id,
+    title: job.title,
+    description: job.description,
+    category: job.category,
+    budget: job.budget,
+    location: job.location,
+    arrangement: job.arrangement,
+    status: job.status,
+    applicants: job.applicants,
+    postedAt: postedLabel(job.createdAt),
+    employerName: job.employerName,
+    createdAt: job.createdAt,
+  };
+}
+
+export async function fetchJobs(filters: JobFilters = {}): Promise<JobPost[]> {
+  const params = new URLSearchParams();
+  if (filters.q?.trim()) params.set("q", filters.q.trim());
+  if (filters.category) params.set("category", filters.category);
+  if (filters.arrangement) params.set("arrangement", filters.arrangement);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.mine) params.set("mine", "1");
+
+  const query = params.toString();
+  const data = await api<{ jobs: ApiJob[] }>(`/api/jobs${query ? `?${query}` : ""}`);
+
+  return data.jobs.map(toJobPost);
+}
+
+export async function createJob(input: NewJobInput): Promise<JobPost> {
+  const data = await api<{ message: string; job: ApiJob }>("/api/jobs", input);
+
+  return toJobPost(data.job);
+}
 
 export const JOB_CATEGORIES = [
   "Tech & Development",
@@ -55,74 +147,6 @@ export const STATUS_META: Record<
     badge: "bg-red-50 dark:bg-red-500/10",
   },
 };
-
-export const initialJobPosts: JobPost[] = [
-  {
-    id: 1,
-    title: "Flutter Developer",
-    description:
-      "Looking for a Flutter developer to help build a mobile application for our local delivery service.",
-    category: "Tech & Development",
-    budget: "₱20,000 – ₱30,000",
-    location: "Cebu / Remote",
-    arrangement: "Remote",
-    status: "active",
-    applicants: 12,
-    postedAt: "Posted 2 days ago",
-  },
-  {
-    id: 2,
-    title: "Social Media Manager",
-    description:
-      "Manage our daily posts, stories, and community replies for a growing food brand in Quezon City.",
-    category: "Sales & Marketing",
-    budget: "₱18,000 / month",
-    location: "Quezon City",
-    arrangement: "On-site",
-    status: "hiring",
-    applicants: 9,
-    postedAt: "Posted 5 days ago",
-  },
-  {
-    id: 3,
-    title: "House Painter",
-    description:
-      "Repaint a two-storey townhouse. Materials provided — just bring your own tools and ladder.",
-    category: "Home Services",
-    budget: "₱1,500 / day",
-    location: "Cebu City",
-    arrangement: "On-site",
-    status: "active",
-    applicants: 4,
-    postedAt: "Posted 1 week ago",
-  },
-  {
-    id: 4,
-    title: "Content Writer",
-    description:
-      "Write SEO-friendly articles for a Philippine travel blog. Three articles per week.",
-    category: "Creative & Design",
-    budget: "₱10,000 – ₱15,000",
-    location: "Remote",
-    arrangement: "Remote",
-    status: "closed",
-    applicants: 21,
-    postedAt: "Posted 2 weeks ago",
-  },
-  {
-    id: 5,
-    title: "Delivery Rider",
-    description:
-      "Part-time motorcycle rider for same-day parcels around Davao City. Fuel allowance included.",
-    category: "Transport & Delivery",
-    budget: "₱12,000 / month",
-    location: "Davao City",
-    arrangement: "On-site",
-    status: "expired",
-    applicants: 3,
-    postedAt: "Posted 3 weeks ago",
-  },
-];
 
 export type Applicant = {
   id: number;

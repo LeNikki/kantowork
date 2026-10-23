@@ -9,6 +9,8 @@ var usersRouter = require('./routes/users');
 var healthRouter = require('./routes/health');
 var authRouter = require('./routes/auth');
 var forgotPasswordRouter = require('./routes/forgot_password');
+var profileRouter = require('./routes/profile');
+var jobsRouter = require('./routes/jobs');
 
 var app = express();
 
@@ -26,6 +28,8 @@ app.use('/', indexRouter);
 app.use('/api', healthRouter);
 app.use('/forgotpassword', forgotPasswordRouter);
 app.use('/auth', authRouter);
+app.use('/profile', profileRouter);
+app.use('/jobs', jobsRouter);
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {

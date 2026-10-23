@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LogOut, Settings, User as UserIcon, FileText } from "lucide-react";
+import { Briefcase, LogOut, Settings, User as UserIcon, FileText } from "lucide-react";
 import { clearToken } from "@/lib/auth";
 import type { User } from "@/lib/session";
 import Avatar from "./Avatar";
@@ -38,6 +38,8 @@ export default function ProfileMenu({ user }: { user: User }) {
   const itemClass =
     "flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground hover:bg-surface";
 
+  const isFreelancer = user.role === "freelancer";
+
   return (
     <div ref={menuRef} className="relative">
       <button
@@ -61,14 +63,29 @@ export default function ProfileMenu({ user }: { user: User }) {
             <p className="truncate text-sm font-semibold">{user.name}</p>
             <p className="truncate text-xs text-zinc-500">{user.email}</p>
           </div>
-          <button type="button" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
-            <UserIcon aria-hidden className="h-4 w-4 text-zinc-400" />
-            My Profile
-          </button>
-          <Link href="/#my-job-posts" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
-            <FileText aria-hidden className="h-4 w-4 text-zinc-400" />
-            My Job Posts
-          </Link>
+          {isFreelancer ? (
+            <Link href="/profile" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
+              <UserIcon aria-hidden className="h-4 w-4 text-zinc-400" />
+              My Profile
+            </Link>
+          ) : (
+            <button type="button" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
+              <UserIcon aria-hidden className="h-4 w-4 text-zinc-400" />
+              My Profile
+            </button>
+          )}
+
+          {isFreelancer ? (
+            <Link href="/jobs" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
+              <Briefcase aria-hidden className="h-4 w-4 text-zinc-400" />
+              Find Jobs
+            </Link>
+          ) : (
+            <Link href="/#my-job-posts" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
+              <FileText aria-hidden className="h-4 w-4 text-zinc-400" />
+              My Job Posts
+            </Link>
+          )}
           <button type="button" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
             <Settings aria-hidden className="h-4 w-4 text-zinc-400" />
             Settings

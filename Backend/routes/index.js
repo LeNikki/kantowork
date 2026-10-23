@@ -9,6 +9,10 @@ router.get('/', function(req, res, next) {
       'GET  /api/health',
       'POST /api/auth/signup',
       'POST /api/auth/login',
+      'GET  /api/profile/me',
+      'PUT  /api/profile/me',
+      'GET  /api/jobs',
+      'POST /api/jobs',
       'GET  /api/users',
     ],
   });

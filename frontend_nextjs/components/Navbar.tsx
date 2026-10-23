@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Bell, MessageCircle } from "lucide-react";
 import type { User } from "@/lib/session";
 import Logo from "./Logo";
@@ -39,6 +40,20 @@ function IconButton({
 }
 
 export default function Navbar({ user, unreadMessages = 5, unreadNotifications = 3 }: NavbarProps) {
+  const router = useRouter();
+  const isFreelancer = user.role === "freelancer";
+
+  const searchProps = isFreelancer
+    ? {
+        placeholder: "Search jobs, skills, or categories...",
+        label: "Search jobs, skills, or categories",
+        onSubmit: (query: string) => {
+          const trimmed = query.trim();
+          router.push(trimmed ? `/jobs?q=${encodeURIComponent(trimmed)}` : "/jobs");
+        },
+      }
+    : {};
+
   return (
     <header className="sticky top-0 z-40 border-b border-black/10 bg-background/95 backdrop-blur dark:border-white/10">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
@@ -47,7 +62,7 @@ export default function Navbar({ user, unreadMessages = 5, unreadNotifications =
         </Link>
 
         <div className="hidden min-w-0 flex-1 justify-center md:flex">
-          <SearchBar className="w-full max-w-xl" />
+          <SearchBar className="w-full max-w-xl" {...searchProps} />
         </div>
 
         <div className="ml-auto flex items-center gap-1 md:ml-0">
@@ -64,7 +79,7 @@ export default function Navbar({ user, unreadMessages = 5, unreadNotifications =
       </div>
 
       <div className="px-4 pb-3 md:hidden">
-        <SearchBar className="w-full" />
+        <SearchBar className="w-full" {...searchProps} />
       </div>
     </header>
   );

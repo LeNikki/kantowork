@@ -194,7 +194,7 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
           <textarea
             id="job-description"
             required
-            minLength={3}
+            minLength={10}
             rows={4}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
