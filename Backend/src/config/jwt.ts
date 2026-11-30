@@ -2,7 +2,9 @@ import jwt from 'jsonwebtoken';
 import { JwtUserPayload } from '../types';
 
 if (!process.env.JWT_SECRET) {
-    throw new Error('JWT_SECRET is not set - add it to .env');
+    throw new Error(
+        'JWT_SECRET is not set - add it to your Render service Environment variables (or .env locally)'
+    );
 }
 
 export const EXPIRES_IN = '7d';

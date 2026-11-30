@@ -16,7 +16,9 @@ services:
       # sync: false means Render keeps whatever value is already set in the
       # dashboard and prompts only when creating a brand-new service.
       - key: JWT_SECRET
-        sync: false
+        # Render generates and stores a stable secret for this service.
+        # Remove this block if you want to supply your own value manually.
+        generateValue: true
       - key: FRONTEND_URL
         sync: false
 
