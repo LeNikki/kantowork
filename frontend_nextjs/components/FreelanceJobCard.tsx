@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Banknote, Bookmark, Building2, Check, MapPin, MessageCircle } from "lucide-react";
+import { toggleBookmarkedJob, useBookmarkedJobIds } from "@/lib/bookmarks";
 import { STATUS_META, type JobPost } from "@/lib/jobs";
 
 type FreelanceJobCardProps = {
@@ -17,7 +17,7 @@ export default function FreelanceJobCard({
   onMessage,
   compact = false,
 }: FreelanceJobCardProps) {
-  const [saved, setSaved] = useState(false);
+  const saved = useBookmarkedJobIds().includes(job.id);
   const meta = STATUS_META[job.status];
   const open = job.status === "active" || job.status === "hiring";
 
@@ -74,9 +74,9 @@ export default function FreelanceJobCard({
 
           <button
             type="button"
-            onClick={() => setSaved((value) => !value)}
+            onClick={() => toggleBookmarkedJob(job.id)}
             aria-pressed={saved}
-            aria-label={saved ? "Remove from saved jobs" : "Save job"}
+            aria-label={saved ? "Remove from bookmarked jobs" : "Bookmark job"}
             className={`flex h-10 w-10 items-center justify-center rounded-lg border transition-colors ${
               saved
                 ? "border-primary bg-primary/10 text-primary-strong dark:text-primary"

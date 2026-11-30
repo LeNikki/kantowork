@@ -14,7 +14,6 @@ import jobsRouter from './routes/jobs';
 import messagesRouter from './routes/messages';
 import applicationsRouter from './routes/applications';
 import notificationsRouter from './routes/notifications';
-import cors from 'cors';
 
 const app = express();
 
@@ -23,9 +22,15 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, '..', 'public')));
+const allowedOrigins = [
+    'http://localhost:3000',
+    'http://localhost:5173',
+    process.env.FRONTEND_URL,
+].filter((origin): origin is string => Boolean(origin));
+
 app.use(
     cors({
-        origin: ['http://localhost:5173'],
+        origin: allowedOrigins,
         credentials: true,
     })
 );

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { Bookmark, MessageCircle } from "lucide-react";
+import { useBookmarkedJobIds } from "@/lib/bookmarks";
 import { fetchUnreadMessageCount, MESSAGES_READ_EVENT } from "@/lib/messages";
 import type { User } from "@/lib/session";
 import Logo from "./Logo";
@@ -19,17 +20,24 @@ type NavbarProps = {
 function IconButton({
   label,
   count,
+  countNoun = "unread",
+  active = false,
+  current = false,
   href,
   children,
 }: {
   label: string;
   count?: number;
+  countNoun?: string;
+  active?: boolean;
+  current?: boolean;
   href?: string;
   children: React.ReactNode;
 }) {
-  const className =
-    "relative flex h-10 w-10 items-center justify-center rounded-full text-zinc-600 hover:bg-surface hover:text-foreground dark:text-zinc-400 dark:hover:bg-surface";
-  const ariaLabel = count ? `${label} (${count} unread)` : label;
+  const className = `relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-surface hover:text-foreground dark:hover:bg-surface ${
+    active ? "bg-surface text-primary" : "text-zinc-600 dark:text-zinc-400"
+  }`;
+  const ariaLabel = count ? `${label} (${count} ${countNoun})` : label;
 
   const content = (
     <>
@@ -44,7 +52,12 @@ function IconButton({
 
   if (href) {
     return (
-      <Link href={href} aria-label={ariaLabel} className={className}>
+      <Link
+        href={href}
+        aria-label={ariaLabel}
+        aria-current={current ? "page" : undefined}
+        className={className}
+      >
         {content}
       </Link>
     );
@@ -61,6 +74,8 @@ export default function Navbar({ user, unreadMessages = 0 }: NavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const isFreelancer = user.role === "freelancer";
+  const bookmarkedCount = useBookmarkedJobIds().length;
+  const bookmarksActive = pathname === "/bookmarked-jobs";
 
   // The prop is the seed value; once the API answers, the badge reflects real
   // unread rows. Listening for the read event keeps it honest when a thread is
@@ -109,11 +124,47 @@ export default function Navbar({ user, unreadMessages = 0 }: NavbarProps) {
           <Logo />
         </Link>
 
+        {isFreelancer && (
+          <nav aria-label="Freelancer shortcuts" className="hidden md:block">
+            <Link
+              href="/bookmarked-jobs"
+              aria-current={bookmarksActive ? "page" : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface hover:text-foreground ${
+                bookmarksActive
+                  ? "bg-surface text-primary"
+                  : "text-zinc-600 dark:text-zinc-400"
+              }`}
+            >
+              <Bookmark aria-hidden className="h-4 w-4" />
+              Bookmarked Jobs
+              {bookmarkedCount > 0 && (
+                <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary-strong dark:text-primary">
+                  {bookmarkedCount}
+                </span>
+              )}
+            </Link>
+          </nav>
+        )}
+
         <div className="hidden min-w-0 flex-1 justify-center md:flex">
           <SearchBar className="w-full max-w-xl" {...searchProps} />
         </div>
 
         <div className="ml-auto flex items-center gap-1 md:ml-0">
+          {isFreelancer && (
+            <div className="md:hidden">
+              <IconButton
+                label="Bookmarked Jobs"
+                count={bookmarkedCount || undefined}
+                countNoun="saved"
+                active={bookmarksActive}
+                current={bookmarksActive}
+                href="/bookmarked-jobs"
+              >
+                <Bookmark aria-hidden className="h-5 w-5" />
+              </IconButton>
+            </div>
+          )}
           <IconButton label="Messages" count={messagesCount} href="/messages">
             <MessageCircle aria-hidden className="h-5 w-5" />
           </IconButton>
