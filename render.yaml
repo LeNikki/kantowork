@@ -1,0 +1,37 @@
+# Render Blueprint for the Express backend.
+# rootDir makes Render run every command inside Backend/, not the repo root.
+services:
+  - type: web
+    name: kantowork-backend
+    env: node
+    plan: free
+    rootDir: Backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+
+      # sync: false means Render keeps whatever value is already set in the
+      # dashboard and prompts only when creating a brand-new service.
+      - key: JWT_SECRET
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+
+      # Values from your Render PostgreSQL instance. If you let Render manage
+      # the database in this blueprint instead, replace these with:
+      #   fromDatabase:
+      #     name: kantowork-db
+      #     property: host / port / user / password / database
+      - key: PGHOST
+        sync: false
+      - key: PGPORT
+        sync: false
+      - key: PGUSER
+        sync: false
+      - key: PGPASSWORD
+        sync: false
+      - key: PGDATABASE
+        sync: false
