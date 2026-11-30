@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import ActivityCard from "./ActivityCard";
 import CreateJobPost from "./CreateJobPost";
 import JobPostList, { type JobPostFilter } from "./JobPostList";
@@ -9,9 +10,9 @@ import { createJob, fetchJobs, type JobPost } from "@/lib/jobs";
 import type { User } from "@/lib/session";
 
 const UNREAD_MESSAGES = 5;
-const UNREAD_NOTIFICATIONS = 3;
 
 export default function EmployerHome({ user }: { user: User }) {
+  const router = useRouter();
   const [posts, setPosts] = useState<JobPost[]>([]);
   const [filter, setFilter] = useState<JobPostFilter>("all");
   const [composerOpen, setComposerOpen] = useState(false);
@@ -86,21 +87,15 @@ export default function EmployerHome({ user }: { user: User }) {
     );
   };
 
-  const handleMessage = (job: JobPost, applicantName?: string) => {
-    setToast(
-      applicantName
-        ? `Messaging ${applicantName} is coming soon.`
-        : `Messaging about "${job.title}" is coming soon.`,
-    );
+  // Employers cannot open a thread from a post - the freelancer does that.
+  // Their Message button is a shortcut into the inbox, where replies live.
+  const handleMessage = () => {
+    router.push("/messages");
   };
 
   return (
     <div className="min-h-dvh">
-      <Navbar
-        user={user}
-        unreadMessages={UNREAD_MESSAGES}
-        unreadNotifications={UNREAD_NOTIFICATIONS}
-      />
+      <Navbar user={user} />
 
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {error && (

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Briefcase, LogOut, Settings, User as UserIcon, FileText } from "lucide-react";
+import { Briefcase, LogOut, MessageCircle, Settings, User as UserIcon, FileText } from "lucide-react";
 import { clearToken } from "@/lib/auth";
 import type { User } from "@/lib/session";
 import Avatar from "./Avatar";
@@ -86,6 +86,10 @@ export default function ProfileMenu({ user }: { user: User }) {
               My Job Posts
             </Link>
           )}
+          <Link href="/messages" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
+            <MessageCircle aria-hidden className="h-4 w-4 text-zinc-400" />
+            Messages
+          </Link>
           <button type="button" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
             <Settings aria-hidden className="h-4 w-4 text-zinc-400" />
             Settings

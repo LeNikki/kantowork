@@ -1,18 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Banknote, Bookmark, Building2, Check, MapPin } from "lucide-react";
+import { Banknote, Bookmark, Building2, Check, MapPin, MessageCircle } from "lucide-react";
 import { STATUS_META, type JobPost } from "@/lib/jobs";
 
 type FreelanceJobCardProps = {
   job: JobPost;
   onApply?: (job: JobPost) => void;
+  onMessage?: (job: JobPost) => void;
   compact?: boolean;
 };
 
 export default function FreelanceJobCard({
   job,
   onApply,
+  onMessage,
   compact = false,
 }: FreelanceJobCardProps) {
   const [saved, setSaved] = useState(false);
@@ -58,6 +60,18 @@ export default function FreelanceJobCard({
         <span className="text-sm text-zinc-500">{job.postedAt}</span>
 
         <div className="flex items-center gap-2">
+          {onMessage && (
+            <button
+              type="button"
+              onClick={() => onMessage(job)}
+              aria-label={`Message ${job.employerName ?? "the employer"} about ${job.title}`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-black/10 bg-background px-3 text-sm font-medium text-zinc-600 transition-colors hover:border-primary/60 hover:text-primary dark:border-white/10 dark:text-zinc-400"
+            >
+              <MessageCircle aria-hidden className="h-4 w-4" />
+              Message
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setSaved((value) => !value)}

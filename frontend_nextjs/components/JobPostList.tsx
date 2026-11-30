@@ -17,7 +17,7 @@ type JobPostListProps = {
   filter: JobPostFilter;
   onFilterChange: (filter: JobPostFilter) => void;
   onCreateFirst: () => void;
-  onMessage?: (job: JobPost, applicantName?: string) => void;
+  onMessage?: (job: JobPost) => void;
 };
 
 function EmptyState({ onCreateFirst }: { onCreateFirst: () => void }) {
@@ -101,9 +101,6 @@ export default function JobPostList({
               key={post.id}
               job={post}
               onMessage={onMessage ? (job) => onMessage(job) : undefined}
-              onMessageApplicant={
-                onMessage ? (job, name) => onMessage(job, name) : undefined
-              }
             />
           ))}
         </div>

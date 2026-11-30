@@ -152,7 +152,7 @@ export default function FreelancerProfileForm({ user }: { user: User }) {
 
   return (
     <div className="min-h-dvh">
-      <Navbar user={user} unreadMessages={0} unreadNotifications={0} />
+      <Navbar user={user} />
 
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-5">

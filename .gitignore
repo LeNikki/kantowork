@@ -6,3 +6,10 @@ node_modules/
 
 # Docker
 db-data/
+
+# Private application attachments (runtime data)
+Backend/uploads/
+
+# Build artifacts
+Backend/dist/
+

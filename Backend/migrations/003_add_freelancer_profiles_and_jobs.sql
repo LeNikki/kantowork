@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS kantowork.job_posts (
     status       VARCHAR(20) NOT NULL DEFAULT 'active'
                  CHECK (status IN ('active', 'hiring', 'closed', 'expired')),
     applicants   INTEGER NOT NULL DEFAULT 0,
-    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expired_at   TIMESTAMPTZ 
 );
 
 CREATE INDEX IF NOT EXISTS idx_job_posts_created_at

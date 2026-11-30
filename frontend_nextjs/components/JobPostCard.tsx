@@ -2,23 +2,17 @@
 
 import { useState } from "react";
 import { Banknote, MapPin, Users } from "lucide-react";
-import { applicantsForJob, STATUS_META, type JobPost } from "@/lib/jobs";
-import Avatar from "./Avatar";
+import { STATUS_META, type JobPost } from "@/lib/jobs";
+import JobApplicants from "./JobApplicants";
 
 type JobPostCardProps = {
   job: JobPost;
   onMessage?: (job: JobPost) => void;
-  onMessageApplicant?: (job: JobPost, name: string) => void;
 };
 
-export default function JobPostCard({
-  job,
-  onMessage,
-  onMessageApplicant,
-}: JobPostCardProps) {
+export default function JobPostCard({ job, onMessage }: JobPostCardProps) {
   const [showApplicants, setShowApplicants] = useState(false);
   const meta = STATUS_META[job.status];
-  const applicants = showApplicants ? applicantsForJob(job) : [];
 
   const toggleApplicants = () => {
     setShowApplicants((v) => !v);
@@ -88,39 +82,7 @@ export default function JobPostCard({
           <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
             Applicants
           </p>
-          {job.applicants === 0 ? (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              No applicants yet — they&apos;ll show up here as people apply.
-            </p>
-          ) : (
-            <>
-              <ul className="flex flex-col gap-3">
-                {applicants.map((person) => (
-                  <li key={person.id} className="flex items-center gap-3">
-                    <Avatar name={person.name} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{person.name}</p>
-                      <p className="truncate text-xs text-zinc-500">
-                        {person.headline} · {person.rate}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onMessageApplicant?.(job, person.name)}
-                      className="h-8 shrink-0 rounded-lg border border-black/10 bg-background px-3 text-xs font-medium hover:border-primary/60 hover:text-primary dark:border-white/10"
-                    >
-                      Message
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {job.applicants > applicants.length && (
-                <p className="mt-3 text-xs text-zinc-500">
-                  Showing {applicants.length} of {job.applicants} applicants
-                </p>
-              )}
-            </>
-          )}
+          <JobApplicants jobId={job.id} />
         </div>
       )}
     </article>

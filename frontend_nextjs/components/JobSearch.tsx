@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Filter, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import {
@@ -9,12 +10,10 @@ import {
   type JobArrangement,
   type JobPost,
 } from "@/lib/jobs";
+import { startConversation } from "@/lib/messages";
 import type { User } from "@/lib/session";
 import FreelanceJobCard from "./FreelanceJobCard";
 import Navbar from "./Navbar";
-
-const UNREAD_MESSAGES = 2;
-const UNREAD_NOTIFICATIONS = 1;
 
 export default function JobSearch({
   user,
@@ -30,6 +29,8 @@ export default function JobSearch({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
+  const [messaging, setMessaging] = useState<number | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     let cancelled = false;
@@ -76,13 +77,22 @@ export default function JobSearch({
     setArrangement("");
   };
 
+  const messageEmployer = async (job: JobPost) => {
+    if (messaging !== null) return;
+
+    setMessaging(job.id);
+    try {
+      const conversationId = await startConversation(job.id);
+      router.push(`/messages?conversation=${conversationId}`);
+    } catch (err) {
+      setToast((err as Error).message);
+      setMessaging(null);
+    }
+  };
+
   return (
     <div className="min-h-dvh">
-      <Navbar
-        user={user}
-        unreadMessages={UNREAD_MESSAGES}
-        unreadNotifications={UNREAD_NOTIFICATIONS}
-      />
+      <Navbar user={user} />
 
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-6">
@@ -213,7 +223,8 @@ export default function JobSearch({
                   <FreelanceJobCard
                     key={job.id}
                     job={job}
-                    onApply={() => setToast("Applications are coming soon.")}
+                    onMessage={messageEmployer}
+                    onApply={() => router.push(`/jobs/${job.id}/apply`)}
                   />
                 ))}
               </div>

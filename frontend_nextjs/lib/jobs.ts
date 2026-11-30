@@ -107,6 +107,12 @@ export async function createJob(input: NewJobInput): Promise<JobPost> {
   return toJobPost(data.job);
 }
 
+export async function fetchJob(id: number): Promise<JobPost> {
+  const data = await api<{ job: ApiJob }>(`/api/jobs/${id}`);
+
+  return toJobPost(data.job);
+}
+
 export const JOB_CATEGORIES = [
   "Tech & Development",
   "Creative & Design",
@@ -147,27 +153,3 @@ export const STATUS_META: Record<
     badge: "bg-red-50 dark:bg-red-500/10",
   },
 };
-
-export type Applicant = {
-  id: number;
-  name: string;
-  headline: string;
-  rate: string;
-};
-
-const APPLICANT_NAMES = [
-  ["Juan Dela Cruz", "Flutter & Dart · 4 yrs", "₱25,000"],
-  ["Maria Santos", "Mobile UI/UX · 3 yrs", "₱22,000"],
-  ["Jose Ramos", "Full-stack · 5 yrs", "₱28,000"],
-  ["Angela Reyes", "Frontend · 2 yrs", "₱18,000"],
-  ["Mark Villanueva", "Backend · 6 yrs", "₱30,000"],
-  ["Kim Aquino", "QA & Testing · 3 yrs", "₱20,000"],
-];
-
-export function applicantsForJob(job: JobPost): Applicant[] {
-  const count = Math.min(job.applicants, 3);
-  return Array.from({ length: count }, (_, i) => {
-    const [name, headline, rate] = APPLICANT_NAMES[(job.id + i) % APPLICANT_NAMES.length];
-    return { id: job.id * 100 + i, name, headline, rate };
-  });
-}

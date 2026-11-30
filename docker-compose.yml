@@ -22,6 +22,7 @@ services:
       NODE_ENV: development
     ports:
       - "3000:3000"
+      - "8080:8080"
     volumes:
       - ./Backend:/app          # your code → container, enables hot reload
       - /app/node_modules       # container keeps its own Linux node_modules

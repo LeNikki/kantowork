@@ -1,0 +1,183 @@
+import pool from '../../db';
+import { QueryResult, PoolClient } from 'pg';
+
+export interface AttachmentInput {
+    originalName: string;
+    storedName: string;
+    mimeType: string;
+    sizeBytes: number;
+}
+
+export type DbClient = { query: (text: string, params?: any[]) => Promise<QueryResult> } | PoolClient;
+
+export const findJobForApplication = (jobId: number | string): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT j.id, j.employer_id, j.title, j.status, u.name AS employer_name
+           FROM kantowork.job_posts j
+           LEFT JOIN kantowork.users u ON u.id = j.employer_id
+          WHERE j.id = $1`,
+        [jobId]
+    );
+};
+
+export const findByJobAndFreelancer = (
+    jobId: number | string,
+    freelancerId: number | string
+): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT id
+           FROM kantowork.applications
+          WHERE job_id = $1 AND freelancer_id = $2`,
+        [jobId, freelancerId]
+    );
+};
+
+export const createApplication = (
+    db: DbClient,
+    jobId: number | string,
+    freelancerId: number | string,
+    coverLetter: string
+): Promise<QueryResult> => {
+    return db.query(
+        `INSERT INTO kantowork.applications (job_id, freelancer_id, cover_letter)
+         VALUES ($1, $2, $3)
+         RETURNING *`,
+        [jobId, freelancerId, coverLetter]
+    );
+};
+
+export const createAttachment = (
+    db: DbClient,
+    applicationId: number | string,
+    attachment: AttachmentInput
+): Promise<QueryResult> => {
+    return db.query(
+        `INSERT INTO kantowork.application_attachments
+            (application_id, original_name, stored_name, mime_type, size_bytes)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING *`,
+        [
+            applicationId,
+            attachment.originalName,
+            attachment.storedName,
+            attachment.mimeType,
+            attachment.sizeBytes,
+        ]
+    );
+};
+
+// Employer-facing applicant list for one of their own posts.
+export const listApplicationsForJob = (
+    jobId: number | string,
+    employerId: number | string
+): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT a.id,
+                a.freelancer_id,
+                a.status,
+                a.created_at,
+                u.name  AS freelancer_name,
+                u.email AS freelancer_email,
+                fp.headline,
+                COALESCE(att.count, 0)::int AS attachment_count
+           FROM kantowork.applications a
+           JOIN kantowork.job_posts j ON j.id = a.job_id
+           JOIN kantowork.users u ON u.id = a.freelancer_id
+           LEFT JOIN kantowork.freelancer_profiles fp ON fp.user_id = a.freelancer_id
+           LEFT JOIN LATERAL (
+                SELECT COUNT(*) AS count
+                  FROM kantowork.application_attachments aa
+                 WHERE aa.application_id = a.id
+           ) att ON TRUE
+          WHERE a.job_id = $1
+            AND j.employer_id = $2
+          ORDER BY a.created_at DESC, a.id DESC`,
+        [jobId, employerId]
+    );
+};
+
+// One query for both roles.
+export const findApplicationForViewer = (
+    applicationId: number | string,
+    userId: number | string
+): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT a.*,
+                j.title       AS job_title,
+                j.budget      AS job_budget,
+                j.location    AS job_location,
+                j.arrangement AS job_arrangement,
+                j.status      AS job_status,
+                j.employer_id AS employer_id,
+                e.name        AS employer_name,
+                f.name        AS freelancer_name,
+                f.email       AS freelancer_email,
+                fp.headline,
+                fp.bio,
+                fp.skills,
+                fp.hourly_rate,
+                fp.location   AS freelancer_location,
+                fp.availability,
+                (j.employer_id = $2) AS can_manage,
+                (a.freelancer_id = $2) AS mine
+           FROM kantowork.applications a
+           JOIN kantowork.job_posts j ON j.id = a.job_id
+           JOIN kantowork.users e ON e.id = j.employer_id
+           JOIN kantowork.users f ON f.id = a.freelancer_id
+           LEFT JOIN kantowork.freelancer_profiles fp ON fp.user_id = a.freelancer_id
+          WHERE a.id = $1
+            AND (a.freelancer_id = $2 OR j.employer_id = $2)`,
+        [applicationId, userId]
+    );
+};
+
+export const listAttachments = (applicationId: number | string): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT id, original_name, mime_type, size_bytes, created_at
+           FROM kantowork.application_attachments
+          WHERE application_id = $1
+          ORDER BY id ASC`,
+        [applicationId]
+    );
+};
+
+export const findAttachmentForViewer = (
+    applicationId: number | string,
+    attachmentId: number | string,
+    userId: number | string
+): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT aa.id,
+                aa.original_name,
+                aa.stored_name,
+                aa.mime_type,
+                aa.size_bytes
+           FROM kantowork.application_attachments aa
+           JOIN kantowork.applications a ON a.id = aa.application_id
+           JOIN kantowork.job_posts j ON j.id = a.job_id
+          WHERE aa.id = $1
+            AND aa.application_id = $2
+            AND (a.freelancer_id = $3 OR j.employer_id = $3)`,
+        [attachmentId, applicationId, userId]
+    );
+};
+
+export const updateStatusForOwner = (
+    db: DbClient,
+    applicationId: number | string,
+    employerId: number | string,
+    status: string
+): Promise<QueryResult> => {
+    return db.query(
+        `UPDATE kantowork.applications a
+            SET status = $1,
+                updated_at = NOW()
+           FROM kantowork.job_posts j
+          WHERE a.id = $2
+            AND a.job_id = j.id
+            AND j.employer_id = $3
+          RETURNING a.*`,
+        [status, applicationId, employerId]
+    );
+};
+
