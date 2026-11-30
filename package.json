@@ -1,4 +1,10 @@
 {
+  "name": "kantowork",
+  "private": true,
+  "scripts": {
+    "build": "cd Backend && npm ci --include=dev && npm run build",
+    "start": "cd Backend && npm ci --include=dev && npm run build && npm start"
+  },
   "dependencies": {
     "cors": "^2.8.6",
     "jsonwebtoken": "^9.0.3"
