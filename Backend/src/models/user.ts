@@ -2,8 +2,10 @@ export interface UserRow {
     id: number;
     name: string;
     email: string;
-    password_hash: string;
+    password_hash: string | null;
     role: string;
+    google_id?: string | null;
+    auth_provider?: string;
     reset_token_hash?: string | null;
     reset_expires_at?: string | Date | null;
     created_at?: string | Date;
@@ -20,14 +22,14 @@ export class User {
     id: number;
     name: string;
     email: string;
-    password_hash: string;
+    password_hash: string | null;
     role: string;
 
     constructor({ id, name, email, password_hash, role }: {
         id: number;
         name: string;
         email: string;
-        password_hash: string;
+        password_hash: string | null;
         role: string;
     }) {
         this.id = id;

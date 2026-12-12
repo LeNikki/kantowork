@@ -14,7 +14,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { fetchJobs, type JobPost } from "@/lib/jobs";
-import { startConversation } from "@/lib/messages";
 import { fetchMyProfile, type FreelancerProfile } from "@/lib/profile";
 import type { User } from "@/lib/session";
 import Avatar from "./Avatar";
@@ -76,14 +75,7 @@ export default function FreelancerHome({ user }: { user: User }) {
   const skills = profile?.skills ?? [];
   const recommended = jobs.slice(0, 3);
 
-  const messageEmployer = async (job: JobPost) => {
-    try {
-      const conversationId = await startConversation(job.id);
-      router.push(`/messages?conversation=${conversationId}`);
-    } catch (err) {
-      setToast((err as Error).message);
-    }
-  };
+  // Messaging is available only after a freelancer's application is approved.
 
   return (
     <div className="min-h-dvh">
@@ -219,7 +211,6 @@ export default function FreelancerHome({ user }: { user: User }) {
                     <FreelanceJobCard
                       key={job.id}
                       job={job}
-                      onMessage={messageEmployer}
                       onApply={() => router.push(`/jobs/${job.id}/apply`)}
                     />
                   ))}

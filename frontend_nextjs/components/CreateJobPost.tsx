@@ -11,7 +11,13 @@ import {
   Wifi,
   X,
 } from "lucide-react";
-import { JOB_CATEGORIES, type JobArrangement, type JobPost } from "@/lib/jobs";
+import {
+  JOB_CATEGORIES,
+  type JobArrangement,
+  type JobPost,
+  type JobStatus,
+  type NewJobInput,
+} from "@/lib/jobs";
 import type { User } from "@/lib/session";
 import Avatar from "./Avatar";
 
@@ -37,22 +43,38 @@ const inputClass =
 
 const labelClass = "mb-1 block text-sm font-medium text-foreground";
 
+export type JobPostDraft = NewJobInput & { status?: JobStatus };
+
 type CreateJobPostProps = {
   user: User;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPost: (job: JobPost) => void;
+  job?: JobPost;
+  onSave?: (id: number, input: JobPostDraft) => Promise<void> | void;
 };
 
-export default function CreateJobPost({ user, open, onOpenChange, onPost }: CreateJobPostProps) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("");
-  const [budget, setBudget] = useState("");
-  const [location, setLocation] = useState("");
-  const [arrangement, setArrangement] = useState<JobArrangement>("Remote");
+export default function CreateJobPost({
+  user,
+  open,
+  onOpenChange,
+  onPost,
+  job,
+  onSave,
+}: CreateJobPostProps) {
+  const isEdit = Boolean(job);
+  const [title, setTitle] = useState(job?.title ?? "");
+  const [description, setDescription] = useState(job?.description ?? "");
+  const [category, setCategory] = useState(job?.category ?? "");
+  const [budget, setBudget] = useState(job?.budget ?? "");
+  const [location, setLocation] = useState(job?.location ?? "");
+  const [arrangement, setArrangement] = useState<JobArrangement>(job?.arrangement ?? "Remote");
+  const [status, setStatus] = useState<JobStatus>(
+    job?.status === "closed" ? "closed" : "active"
+  );
   const [files, setFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState("");
+  const [saving, setSaving] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
 
   const expand = () => {
@@ -61,12 +83,13 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
   };
 
   const reset = () => {
-    setTitle("");
-    setDescription("");
-    setCategory("");
-    setBudget("");
-    setLocation("");
-    setArrangement("Remote");
+    setTitle(job?.title ?? "");
+    setDescription(job?.description ?? "");
+    setCategory(job?.category ?? "");
+    setBudget(job?.budget ?? "");
+    setLocation(job?.location ?? "");
+    setArrangement(job?.arrangement ?? "Remote");
+    setStatus(job?.status === "closed" ? "closed" : "active");
     setFiles([]);
     setFileError("");
   };
@@ -99,16 +122,37 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
     setFileError("");
   };
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    onPost({
-      id: Date.now(),
+    const input: JobPostDraft = {
       title: title.trim(),
       description: description.trim(),
       category,
       budget: budget.trim(),
       location: location.trim() || "Remote",
       arrangement,
+      status,
+    };
+
+    if (isEdit && job && onSave) {
+      setSaving(true);
+      try {
+        await onSave(job.id, input);
+        onOpenChange(false);
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    onPost({
+      id: Date.now(),
+      title: input.title,
+      description: input.description,
+      category: input.category,
+      budget: input.budget,
+      location: input.location,
+      arrangement: input.arrangement,
       status: "active",
       applicants: 0,
       postedAt: "Posted just now",
@@ -123,6 +167,7 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
   };
 
   if (!open) {
+    if (isEdit) return null;
     return (
       <section
         id="create-job-post"
@@ -153,30 +198,48 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
 
   return (
     <section
-      id="create-job-post"
-      aria-label="Create a job post"
+      id={isEdit ? undefined : "create-job-post"}
+      aria-label={isEdit ? "Edit job post" : "Create a job post"}
       className="rounded-xl border border-black/10 bg-surface p-4 dark:border-white/10 sm:p-5"
     >
       <form onSubmit={submit} className="composer-in flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <Avatar name={user.name} />
-          <h2 className="text-base font-semibold">Create a job post</h2>
-          <button
-            type="button"
-            onClick={cancel}
-            aria-label="Close job post form"
-            className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-background hover:text-foreground"
-          >
-            <X aria-hidden className="h-4 w-4" />
-          </button>
+          <h2 className="text-base font-semibold">{isEdit ? "Edit job post" : "Create a job post"}</h2>
+          <div className="ml-auto flex items-center gap-2">
+            {isEdit && (
+              <select
+                id={`job-status-${job?.id}`}
+                aria-label="Job post status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as JobStatus)}
+                className={`h-9 rounded-lg border px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/25 ${
+                  status === "closed"
+                    ? "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+                }`}
+              >
+                <option value="active">Active</option>
+                <option value="closed">Closed</option>
+              </select>
+            )}
+            <button
+              type="button"
+              onClick={cancel}
+              aria-label="Close job post form"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-background hover:text-foreground"
+            >
+              <X aria-hidden className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div>
-          <label htmlFor="job-title" className={labelClass}>
+          <label htmlFor={isEdit ? `job-title-${job?.id}` : "job-title"} className={labelClass}>
             Job Title
           </label>
           <input
-            id="job-title"
+            id={isEdit ? `job-title-${job?.id}` : "job-title"}
             ref={titleRef}
             required
             minLength={3}
@@ -188,11 +251,11 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
         </div>
 
         <div>
-          <label htmlFor="job-description" className={labelClass}>
+          <label htmlFor={isEdit ? `job-description-${job?.id}` : "job-description"} className={labelClass}>
             Job Description
           </label>
           <textarea
-            id="job-description"
+            id={isEdit ? `job-description-${job?.id}` : "job-description"}
             required
             minLength={10}
             rows={4}
@@ -205,11 +268,11 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="job-category" className={labelClass}>
+            <label htmlFor={isEdit ? `job-category-${job?.id}` : "job-category"} className={labelClass}>
               Category
             </label>
             <select
-              id="job-category"
+              id={isEdit ? `job-category-${job?.id}` : "job-category"}
               required
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -227,7 +290,7 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
           </div>
 
           <div>
-            <label htmlFor="job-budget" className={labelClass}>
+            <label htmlFor={isEdit ? `job-budget-${job?.id}` : "job-budget"} className={labelClass}>
               Budget / Compensation
             </label>
             <div className="relative">
@@ -236,7 +299,7 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
               />
               <input
-                id="job-budget"
+                id={isEdit ? `job-budget-${job?.id}` : "job-budget"}
                 required
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
@@ -247,7 +310,7 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
           </div>
 
           <div>
-            <label htmlFor="job-location" className={labelClass}>
+            <label htmlFor={isEdit ? `job-location-${job?.id}` : "job-location"} className={labelClass}>
               Location
             </label>
             <div className="relative">
@@ -256,7 +319,7 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
               />
               <input
-                id="job-location"
+                id={isEdit ? `job-location-${job?.id}` : "job-location"}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. Cebu City"
@@ -295,32 +358,31 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
               ))}
             </div>
           </div>
+
+
         </div>
 
         <div>
           <span className={labelClass}>
-            Attachments{" "}
-            <span className="font-normal text-zinc-500">(optional)</span>
+            Attachments <span className="font-normal text-zinc-500">(optional)</span>
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <label
-              htmlFor="job-attachments"
+              htmlFor={isEdit ? `job-attachments-${job?.id}` : "job-attachments"}
               className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-black/10 bg-background px-3 text-sm font-medium hover:border-primary/60 hover:text-primary dark:border-white/10"
             >
               <Paperclip aria-hidden className="h-4 w-4" />
               Attach files
             </label>
             <input
-              id="job-attachments"
+              id={isEdit ? `job-attachments-${job?.id}` : "job-attachments"}
               type="file"
               multiple
               accept="image/*,application/pdf,video/*"
               className="sr-only"
               onChange={onFilesPicked}
             />
-            <p className="text-xs text-zinc-500">
-              Images, PDFs, and videos · Max {MAX_FILE_LABEL}
-            </p>
+            <p className="text-xs text-zinc-500">Images, PDFs, and videos · Max {MAX_FILE_LABEL}</p>
           </div>
 
           {fileError && <p className="mt-2 text-xs text-red-600">{fileError}</p>}
@@ -364,9 +426,10 @@ export default function CreateJobPost({ user, open, onOpenChange, onPost }: Crea
           </button>
           <button
             type="submit"
-            className="h-10 rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            disabled={saving}
+            className="h-10 rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50"
           >
-            Post Job
+            {saving ? "Saving..." : isEdit ? "Save changes" : "Post Job"}
           </button>
         </div>
       </form>

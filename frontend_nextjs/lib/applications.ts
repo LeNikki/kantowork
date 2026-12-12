@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { clearToken, getToken } from "@/lib/auth";
+import type { JobArrangement, JobStatus } from "@/lib/jobs";
 
 export type ApplicationStatus =
   | "pending"
@@ -89,6 +90,7 @@ export type ApplicationDetail = {
   freelancer: ApplicationFreelancer;
   coverLetter: string;
   status: ApplicationStatus;
+  gigStatus: GigStatus | null;
   createdAt: string;
   updatedAt: string;
   attachments: ApplicationAttachment[];
@@ -105,6 +107,7 @@ export type ApplicationListItem = {
   freelancerEmail: string;
   headline: string;
   status: ApplicationStatus;
+  gigStatus: GigStatus | null;
   createdAt: string;
   attachmentCount: number;
 };
@@ -252,4 +255,71 @@ export async function downloadAttachment(
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+export type GigStatus = "not_started" | "ongoing" | "for_review" | "done";
+
+export const GIG_STATUS_LABELS: Record<GigStatus, string> = {
+  not_started: "Not yet started",
+  ongoing: "Ongoing",
+  for_review: "For review",
+  done: "Done",
+};
+
+export type MyApplication = {
+  id: number;
+  jobId: number;
+  status: ApplicationStatus;
+  gigStatus: GigStatus | null;
+  coverLetter: string;
+  createdAt: string;
+  updatedAt: string;
+  job: {
+    id: number;
+    title: string;
+    description: string;
+    budget: string;
+    location: string;
+    arrangement: JobArrangement;
+    category: string;
+    status: JobStatus;
+    employerName: string | null;
+  };
+};
+
+export async function fetchMyApplications(): Promise<MyApplication[]> {
+  const data = await api<{ applications: MyApplication[] }>("/api/applications");
+  return data.applications;
+}
+
+export async function updateGigStatus(
+  applicationId: number,
+  gigStatus: GigStatus
+): Promise<{ id: number; gigStatus: GigStatus }> {
+  const data = await api<{ application: { id: number; gigStatus: GigStatus } }>(
+    `/api/applications/${applicationId}/gig-status`,
+    { method: "PATCH", body: JSON.stringify({ gigStatus }) }
+  );
+  return data.application;
+}
+
+export type EmployerBillable = {
+  id: number;
+  jobId: number;
+  status: ApplicationStatus;
+  gigStatus: GigStatus | null;
+  createdAt: string;
+  updatedAt: string;
+  jobTitle: string;
+  jobBudget: string;
+  jobLocation: string;
+  jobArrangement: string;
+  jobCategory: string;
+  freelancerName: string;
+  freelancerEmail: string;
+};
+
+export async function fetchEmployerBillables(): Promise<EmployerBillable[]> {
+  const data = await api<{ billables: EmployerBillable[] }>("/api/applications/billables");
+  return data.billables;
 }

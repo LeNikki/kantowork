@@ -19,6 +19,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       NODE_ENV: development
     ports:
       - "3000:3000"
@@ -50,6 +51,7 @@ services:
     restart: unless-stopped
     environment:
       BACKEND_URL: http://backend:3000   # service name, not localhost
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
     ports:
       - "5173:3000"                       # host 5173 -> next dev in container
     volumes:
@@ -66,8 +68,10 @@ services:
         POSTGRES_DB: ${POSTGRES_DB}
         POSTGRES_USER: ${POSTGRES_USER}
         POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    ports:
-        - "5433:5432"
+    # Host port mapping removed to avoid conflicts. The backend connects via
+    # the internal Docker network (db:5432). Uncomment if you need host access.
+    # ports:
+    #   - "5433:5432"
     volumes:
         - db-data:/var/lib/postgresql
         - ./Backend/migrations:/docker-entrypoint-initdb.d

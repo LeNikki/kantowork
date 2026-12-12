@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bookmark, MessageCircle } from "lucide-react";
+import { Bookmark, Briefcase, MessageCircle } from "lucide-react";
 import { useBookmarkedJobIds } from "@/lib/bookmarks";
 import { fetchUnreadMessageCount, MESSAGES_READ_EVENT } from "@/lib/messages";
 import type { User } from "@/lib/session";
@@ -125,7 +125,7 @@ export default function Navbar({ user, unreadMessages = 0 }: NavbarProps) {
         </Link>
 
         {isFreelancer && (
-          <nav aria-label="Freelancer shortcuts" className="hidden md:block">
+          <nav aria-label="Freelancer shortcuts" className="hidden items-center gap-1 md:flex">
             <Link
               href="/bookmarked-jobs"
               aria-current={bookmarksActive ? "page" : undefined}
@@ -143,6 +143,35 @@ export default function Navbar({ user, unreadMessages = 0 }: NavbarProps) {
                 </span>
               )}
             </Link>
+            <Link
+              href="/applications"
+              aria-current={pathname === "/applications" ? "page" : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface hover:text-foreground ${
+                pathname === "/applications"
+                  ? "bg-surface text-primary"
+                  : "text-zinc-600 dark:text-zinc-400"
+              }`}
+            >
+              <Briefcase aria-hidden className="h-4 w-4" />
+              My Applications
+            </Link>
+          </nav>
+        )}
+
+        {user.role === "employer" && (
+          <nav aria-label="Employer shortcuts" className="hidden items-center gap-1 md:flex">
+            <Link
+              href="/billables"
+              aria-current={pathname === "/billables" ? "page" : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface hover:text-foreground ${
+                pathname === "/billables"
+                  ? "bg-surface text-primary"
+                  : "text-zinc-600 dark:text-zinc-400"
+              }`}
+            >
+              <Briefcase aria-hidden className="h-4 w-4" />
+              Billables
+            </Link>
           </nav>
         )}
 
@@ -152,7 +181,7 @@ export default function Navbar({ user, unreadMessages = 0 }: NavbarProps) {
 
         <div className="ml-auto flex items-center gap-1 md:ml-0">
           {isFreelancer && (
-            <div className="md:hidden">
+            <div className="flex items-center md:hidden">
               <IconButton
                 label="Bookmarked Jobs"
                 count={bookmarkedCount || undefined}
@@ -162,6 +191,14 @@ export default function Navbar({ user, unreadMessages = 0 }: NavbarProps) {
                 href="/bookmarked-jobs"
               >
                 <Bookmark aria-hidden className="h-5 w-5" />
+              </IconButton>
+              <IconButton
+                label="My Applications"
+                active={pathname === "/applications"}
+                current={pathname === "/applications"}
+                href="/applications"
+              >
+                <Briefcase aria-hidden className="h-5 w-5" />
               </IconButton>
             </div>
           )}

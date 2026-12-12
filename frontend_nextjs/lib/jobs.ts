@@ -113,6 +113,11 @@ export async function fetchJob(id: number): Promise<JobPost> {
   return toJobPost(data.job);
 }
 
+export async function updateJob(id: number, input: NewJobInput & { status?: JobStatus }): Promise<JobPost> {
+  const data = await api<{ message: string; job: ApiJob }>(`/api/jobs/${id}`, input, { method: "PUT" });
+  return toJobPost(data.job);
+}
+
 export const JOB_CATEGORIES = [
   "Tech & Development",
   "Creative & Design",

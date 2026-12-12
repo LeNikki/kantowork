@@ -2,7 +2,11 @@ import type { NextConfig } from "next";
 
 // Inside Docker the API is reachable at the compose service name; running
 // Next directly on the host it's localhost. One config covers both.
-const backendUrl = process.env.BACKEND_URL ?? "http://localhost:3000";
+// Accept either "...onrender.com" or "...onrender.com/api" so a trailing /api
+// does not produce doubled paths like /api/api/jobs on the backend.
+const backendUrl = (process.env.BACKEND_URL ?? "http://localhost:3000")
+  .replace(/\/+$/, "")
+  .replace(/\/api$/, "");
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -16,7 +20,12 @@ const nextConfig: NextConfig = {
   // Replaces the Vite dev proxy: /api/auth/login -> backend /auth/login
   async rewrites() {
     return {
-      afterFiles: [{ source: "/api/:path*", destination: `${backendUrl}/:path*` }],
+      afterFiles: [
+        // Unlike the rest of the API, health is mounted at /api/health on the
+        // backend. The generic rewrite below would otherwise send it to /health.
+        { source: "/api/health", destination: `${backendUrl}/api/health` },
+        { source: "/api/:path*", destination: `${backendUrl}/:path*` },
+      ],
       fallback: [],
     };
   },

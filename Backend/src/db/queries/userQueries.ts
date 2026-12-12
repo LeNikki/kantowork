@@ -4,7 +4,7 @@ import { QueryResult } from 'pg';
 export const createUser = (
     name: string,
     email: string,
-    password_hash: string,
+    password_hash: string | null,
     role: string
 ): Promise<QueryResult> => {
     return pool.query(
@@ -12,6 +12,33 @@ export const createUser = (
          VALUES ($1, $2, $3, $4) RETURNING *
         `,
         [name, email, password_hash, role]
+    );
+};
+
+export const createSocialUser = (
+    name: string,
+    email: string,
+    role: string,
+    googleId: string
+): Promise<QueryResult> => {
+    return pool.query(
+        `INSERT INTO kantowork.users (name, email, password_hash, role, auth_provider, google_id)
+         VALUES ($1, $2, NULL, $3, 'google', $4) RETURNING *`,
+        [name, email, role, googleId]
+    );
+};
+
+export const findByGoogleId = (googleId: string): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT * FROM kantowork.users WHERE google_id = $1`,
+        [googleId]
+    );
+};
+
+export const linkGoogleId = (id: number | string, googleId: string): Promise<QueryResult> => {
+    return pool.query(
+        `UPDATE kantowork.users SET google_id = $2 WHERE id = $1 RETURNING *`,
+        [id, googleId]
     );
 };
 

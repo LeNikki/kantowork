@@ -10,7 +10,6 @@ import {
   type JobArrangement,
   type JobPost,
 } from "@/lib/jobs";
-import { startConversation } from "@/lib/messages";
 import type { User } from "@/lib/session";
 import FreelanceJobCard from "./FreelanceJobCard";
 import Navbar from "./Navbar";
@@ -29,7 +28,6 @@ export default function JobSearch({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
-  const [messaging, setMessaging] = useState<number | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -77,18 +75,7 @@ export default function JobSearch({
     setArrangement("");
   };
 
-  const messageEmployer = async (job: JobPost) => {
-    if (messaging !== null) return;
-
-    setMessaging(job.id);
-    try {
-      const conversationId = await startConversation(job.id);
-      router.push(`/messages?conversation=${conversationId}`);
-    } catch (err) {
-      setToast((err as Error).message);
-      setMessaging(null);
-    }
-  };
+  // Messaging is available only after a freelancer's application is approved.
 
   return (
     <div className="min-h-dvh">
@@ -223,7 +210,6 @@ export default function JobSearch({
                   <FreelanceJobCard
                     key={job.id}
                     job={job}
-                    onMessage={messageEmployer}
                     onApply={() => router.push(`/jobs/${job.id}/apply`)}
                   />
                 ))}

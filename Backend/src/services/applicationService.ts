@@ -81,6 +81,7 @@ const toApplication = (row: any, attachments: any[]) => ({
     },
     coverLetter: row.cover_letter,
     status: row.status,
+    gigStatus: row.gig_status ?? null,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
     attachments: attachments.map(toAttachment),
@@ -107,8 +108,33 @@ export const listApplicationsForJobService = async (
         freelancerEmail: row.freelancer_email,
         headline: row.headline ?? '',
         status: row.status,
+        gigStatus: row.gig_status ?? null,
         createdAt: toIso(row.created_at),
         attachmentCount: row.attachment_count,
+    }));
+};
+
+export const listMyApplicationsService = async (userId: number | string) => {
+    const result = await applicationQueries.listApplicationsForFreelancer(userId);
+    return result.rows.map((row) => ({
+        id: row.id,
+        jobId: row.job_id,
+        status: row.status,
+        gigStatus: row.gig_status ?? null,
+        coverLetter: row.cover_letter,
+        createdAt: toIso(row.created_at),
+        updatedAt: toIso(row.updated_at),
+        job: {
+            id: row.job_id,
+            title: row.job_title,
+            description: row.job_description,
+            budget: row.job_budget,
+            location: row.job_location,
+            arrangement: row.job_arrangement,
+            category: row.job_category,
+            status: row.job_status,
+            employerName: row.employer_name,
+        },
     }));
 };
 
@@ -300,6 +326,69 @@ export const updateApplicationStatusService = async (
     }
 
     return getApplicationService(userId, applicationId);
+};
+
+export const listEmployerBillablesService = async (userId: number | string) => {
+    const result = await applicationQueries.listBillablesForEmployer(userId);
+    return result.rows.map((row) => ({
+        id: row.id,
+        jobId: row.job_id,
+        status: row.status,
+        gigStatus: row.gig_status,
+        createdAt: toIso(row.created_at),
+        updatedAt: toIso(row.updated_at),
+        jobTitle: row.job_title,
+        jobBudget: row.job_budget,
+        jobLocation: row.job_location,
+        jobArrangement: row.job_arrangement,
+        jobCategory: row.job_category,
+        freelancerName: row.freelancer_name,
+        freelancerEmail: row.freelancer_email,
+    }));
+};
+
+export const updateGigStatusService = async (
+    userId: number | string,
+    applicationId: number | string,
+    gigStatus: string
+) => {
+    const allowed = new Set(['not_started', 'ongoing', 'for_review', 'done']);
+    if (!allowed.has(gigStatus)) {
+        throw httpError(400, 'Invalid gig status');
+    }
+
+    const result = await applicationQueries.findApplicationById(applicationId);
+    if (!result.rows.length) {
+        throw httpError(404, 'Application not found');
+    }
+
+    const app = result.rows[0];
+    const isEmployer = app.employer_id === userId;
+    const isFreelancer = app.freelancer_id === userId;
+
+    if (!isEmployer && !isFreelancer) {
+        throw httpError(404, 'Application not found');
+    }
+
+    if (app.status !== 'approved') {
+        throw httpError(409, 'Gig status can only be updated for approved applications');
+    }
+
+    if (isFreelancer && !['not_started', 'ongoing', 'for_review'].includes(gigStatus)) {
+        throw httpError(403, 'Only the employer can mark a gig as done');
+    }
+
+    if (isEmployer && gigStatus !== 'done') {
+        throw httpError(403, 'Employers can only set the gig status to done');
+    }
+
+    const updated = await applicationQueries.updateGigStatus(applicationId, gigStatus);
+    return {
+        id: updated.rows[0].id,
+        status: updated.rows[0].status,
+        gigStatus: updated.rows[0].gig_status,
+        updatedAt: toIso(updated.rows[0].updated_at),
+    };
 };
 
 export const findAttachmentForDownloadService = async (

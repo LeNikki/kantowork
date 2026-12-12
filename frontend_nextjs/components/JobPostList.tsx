@@ -1,7 +1,7 @@
 "use client";
 
 import { Briefcase } from "lucide-react";
-import type { JobPost } from "@/lib/jobs";
+import type { JobPost, NewJobInput, JobStatus } from "@/lib/jobs";
 import JobPostCard from "./JobPostCard";
 
 export type JobPostFilter = "all" | "active" | "closed";
@@ -18,6 +18,7 @@ type JobPostListProps = {
   onFilterChange: (filter: JobPostFilter) => void;
   onCreateFirst: () => void;
   onMessage?: (job: JobPost) => void;
+  onSave?: (id: number, input: NewJobInput & { status?: JobStatus }) => Promise<void> | void;
 };
 
 function EmptyState({ onCreateFirst }: { onCreateFirst: () => void }) {
@@ -47,6 +48,7 @@ export default function JobPostList({
   onFilterChange,
   onCreateFirst,
   onMessage,
+  onSave,
 }: JobPostListProps) {
   if (posts.length === 0) {
     return (
@@ -101,6 +103,7 @@ export default function JobPostList({
               key={post.id}
               job={post}
               onMessage={onMessage ? (job) => onMessage(job) : undefined}
+              onSave={onSave}
             />
           ))}
         </div>

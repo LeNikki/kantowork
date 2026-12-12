@@ -3,6 +3,7 @@ import {
     listJobsService,
     createJobService,
     getJobService,
+    updateJobService,
 } from '../services/jobService';
 
 export const listJobsController = async (
@@ -49,6 +50,27 @@ export const getJobController = async (
     try {
         const job = await getJobService(req.params.id as string);
         res.json({ job });
+    } catch (err: any) {
+        if (err.status) {
+            return res.status(err.status).json({ error: err.message });
+        }
+        next(err);
+    }
+};
+
+export const updateJobController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void | Response> => {
+    try {
+        const job = await updateJobService(
+            req.params.id as string,
+            req.user!.id,
+            req.body,
+            req.user?.role === 'admin'
+        );
+        res.json({ message: 'Job updated', job });
     } catch (err: any) {
         if (err.status) {
             return res.status(err.status).json({ error: err.message });

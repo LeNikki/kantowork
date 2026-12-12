@@ -75,6 +75,7 @@ export const listApplicationsForJob = (
         `SELECT a.id,
                 a.freelancer_id,
                 a.status,
+                a.gig_status,
                 a.created_at,
                 u.name  AS freelancer_name,
                 u.email AS freelancer_email,
@@ -141,6 +142,34 @@ export const listAttachments = (applicationId: number | string): Promise<QueryRe
     );
 };
 
+export const listApplicationsForFreelancer = (
+    freelancerId: number | string
+): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT a.id,
+                a.job_id,
+                a.status,
+                a.gig_status,
+                a.cover_letter,
+                a.created_at,
+                a.updated_at,
+                j.title       AS job_title,
+                j.description AS job_description,
+                j.budget      AS job_budget,
+                j.location    AS job_location,
+                j.arrangement AS job_arrangement,
+                j.category    AS job_category,
+                j.status      AS job_status,
+                e.name        AS employer_name
+           FROM kantowork.applications a
+           JOIN kantowork.job_posts j ON j.id = a.job_id
+           JOIN kantowork.users e ON e.id = j.employer_id
+          WHERE a.freelancer_id = $1
+          ORDER BY a.updated_at DESC, a.created_at DESC`,
+        [freelancerId]
+    );
+};
+
 export const findAttachmentForViewer = (
     applicationId: number | string,
     attachmentId: number | string,
@@ -171,6 +200,10 @@ export const updateStatusForOwner = (
     return db.query(
         `UPDATE kantowork.applications a
             SET status = $1,
+                gig_status = CASE
+                    WHEN $1 = 'approved' THEN COALESCE(a.gig_status, 'not_started')
+                    ELSE a.gig_status
+                END,
                 updated_at = NOW()
            FROM kantowork.job_posts j
           WHERE a.id = $2
@@ -178,6 +211,55 @@ export const updateStatusForOwner = (
             AND j.employer_id = $3
           RETURNING a.*`,
         [status, applicationId, employerId]
+    );
+};
+
+export const findApplicationById = (applicationId: number | string): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT a.*, j.employer_id, j.title AS job_title
+           FROM kantowork.applications a
+           JOIN kantowork.job_posts j ON j.id = a.job_id
+          WHERE a.id = $1`,
+        [applicationId]
+    );
+};
+
+export const updateGigStatus = (
+    applicationId: number | string,
+    gigStatus: string
+): Promise<QueryResult> => {
+    return pool.query(
+        `UPDATE kantowork.applications
+            SET gig_status = $1,
+                updated_at = NOW()
+          WHERE id = $2
+          RETURNING *`,
+        [gigStatus, applicationId]
+    );
+};
+
+export const listBillablesForEmployer = (employerId: number | string): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT a.id,
+                a.job_id,
+                a.status,
+                a.gig_status,
+                a.updated_at,
+                a.created_at,
+                j.title       AS job_title,
+                j.budget      AS job_budget,
+                j.location    AS job_location,
+                j.arrangement AS job_arrangement,
+                j.category    AS job_category,
+                u.name        AS freelancer_name,
+                u.email       AS freelancer_email
+           FROM kantowork.applications a
+           JOIN kantowork.job_posts j ON j.id = a.job_id
+           JOIN kantowork.users u ON u.id = a.freelancer_id
+          WHERE j.employer_id = $1
+            AND a.gig_status = 'done'
+          ORDER BY a.updated_at DESC`,
+        [employerId]
     );
 };
 

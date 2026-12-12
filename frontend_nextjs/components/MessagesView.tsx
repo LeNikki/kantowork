@@ -226,8 +226,8 @@ export default function MessagesView({
                   <p className="mt-4 text-sm font-semibold">No conversations yet</p>
                   <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
                     {user.role === "freelancer"
-                      ? "Open a job post and choose Message to start talking to the employer."
-                      : "When a freelancer messages you about one of your posts, the thread appears here."}
+                      ? "When your application is approved, you can message the employer here."
+                      : "When you message a freelancer about an approved application, the thread appears here."}
                   </p>
                   {user.role === "freelancer" && (
                     <Link
@@ -260,7 +260,7 @@ export default function MessagesView({
                           <div className="min-w-0 flex-1">
                             <div className="flex items-baseline justify-between gap-2">
                               <p className="truncate text-sm font-semibold">
-                                {c.participant.name}
+                                {c.jobTitle} — {c.participant.name}
                               </p>
                               <span className="shrink-0 text-[11px] text-zinc-500">
                                 {messageAgeLabel(c.updatedAt)}
@@ -268,7 +268,7 @@ export default function MessagesView({
                             </div>
 
                             <p className="mt-0.5 truncate text-xs text-zinc-500">
-                              {c.jobTitle}
+                              {roleLabel(c.participant.role)}
                             </p>
 
                             <div className="mt-1 flex items-center justify-between gap-2">
@@ -324,10 +324,10 @@ export default function MessagesView({
                       <Avatar name={header.participant.name} size="md" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">
-                          {header.participant.name}
+                          {header.jobTitle} — {header.participant.name}
                         </p>
                         <p className="truncate text-xs text-zinc-500">
-                          {roleLabel(header.participant.role)} · {header.jobTitle}
+                          {roleLabel(header.participant.role)}
                         </p>
                       </div>
                     </>

@@ -14,8 +14,11 @@ import {
 import {
     createApplicationController,
     listApplicationsForJobController,
+    listMyApplicationsController,
     getApplicationController,
     updateApplicationStatusController,
+    updateGigStatusController,
+    listEmployerBillablesController,
     downloadAttachmentController,
 } from '../controllers/applicationController';
 
@@ -30,6 +33,18 @@ router.post(
     createApplicationValidator,
     validateApplicationCreate,
     createApplicationController
+);
+
+router.get(
+    '/',
+    requireRole('freelancer'),
+    listMyApplicationsController
+);
+
+router.get(
+    '/billables',
+    requireRole('employer'),
+    listEmployerBillablesController
 );
 
 router.get(
@@ -62,6 +77,13 @@ router.patch(
     updateStatusValidator,
     validateErrors,
     updateApplicationStatusController
+);
+
+router.patch(
+    '/:id/gig-status',
+    applicationIdValidator,
+    validateErrors,
+    updateGigStatusController
 );
 
 export default router;

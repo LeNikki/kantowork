@@ -69,6 +69,12 @@ export const startConversationService = async (
         throw httpError(400, 'You cannot message yourself about your own post');
     }
 
+    // Messaging is only allowed after the freelancer is approved for this job.
+    const approved = await messageQueries.hasApprovedApplication(job.id, userId);
+    if (!approved.rows.length) {
+        throw httpError(403, 'You can only message the employer after your application is approved');
+    }
+
     const inserted = await messageQueries.insertConversation(
         job.id,
         job.employer_id,

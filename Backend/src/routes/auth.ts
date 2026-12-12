@@ -21,5 +21,10 @@ router.post(
     authController.loginController
 );
 
-export default router;
+router.post(
+    '/google',
+    upload.none(),
+    authController.googleLoginController
+);
 
+export default router;

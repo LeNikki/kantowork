@@ -73,6 +73,19 @@ export const findJobForConversation = (jobId: number | string): Promise<QueryRes
     );
 };
 
+export const hasApprovedApplication = (
+    jobId: number | string,
+    freelancerId: number | string
+): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT id
+           FROM kantowork.applications
+          WHERE job_id = $1 AND freelancer_id = $2 AND status = 'approved'
+          LIMIT 1`,
+        [jobId, freelancerId]
+    );
+};
+
 export const insertConversation = (
     jobId: number | string,
     employerId: number | string,

@@ -21,6 +21,8 @@ import {
   fetchApplication,
   formatFileSize,
   updateApplicationStatus,
+  updateGigStatus,
+  GIG_STATUS_LABELS,
   type ApplicationDetail,
   type ApplicationStatus,
 } from "@/lib/applications";
@@ -56,6 +58,7 @@ export default function ApplicationDetailView({
 
   const [statusDraft, setStatusDraft] = useState<ApplicationStatus>("pending");
   const [saving, setSaving] = useState(false);
+  const [gigSaving, setGigSaving] = useState(false);
   const [downloading, setDownloading] = useState<number | null>(null);
 
   const [toast, setToast] = useState("");
@@ -130,6 +133,20 @@ export default function ApplicationDetailView({
       showToast((err as Error).message, true);
     } finally {
       setDownloading(null);
+    }
+  };
+
+  const markDone = async () => {
+    if (!application || gigSaving) return;
+    setGigSaving(true);
+    try {
+      const updated = await updateGigStatus(application.id, "done");
+      setApplication({ ...application, gigStatus: updated.gigStatus });
+      showToast("Gig marked as done.");
+    } catch (err) {
+      showToast((err as Error).message, true);
+    } finally {
+      setGigSaving(false);
     }
   };
 
@@ -343,6 +360,32 @@ export default function ApplicationDetailView({
                     </p>
                   )}
                 </section>
+
+                {application.status === "approved" && (
+                  <section className="rounded-xl border border-black/10 bg-surface p-5 dark:border-white/10">
+                    <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+                      Gig status
+                    </h2>
+                    <p className="mt-2 text-sm font-medium">
+                      {application.gigStatus ? GIG_STATUS_LABELS[application.gigStatus] : "Not yet started"}
+                    </p>
+                    {application.canManage && application.gigStatus !== "done" && (
+                      <button
+                        type="button"
+                        onClick={markDone}
+                        disabled={gigSaving}
+                        className="mt-3 inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-white hover:bg-primary-strong disabled:opacity-50"
+                      >
+                        {gigSaving ? "Saving…" : "Mark as done"}
+                      </button>
+                    )}
+                    {application.gigStatus === "done" && (
+                      <p className="mt-2 text-xs text-zinc-500">
+                        This gig is done and will appear in Billables View.
+                      </p>
+                    )}
+                  </section>
+                )}
 
                 <section className="rounded-xl border border-black/10 bg-surface p-5 dark:border-white/10">
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">

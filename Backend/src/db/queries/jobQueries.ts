@@ -109,3 +109,43 @@ export const createJob = (
     );
 };
 
+export interface UpdateJobInput {
+    title: string;
+    description: string;
+    category: string;
+    budget: string;
+    location: string;
+    arrangement: string;
+    status?: string;
+}
+
+export const updateJob = (
+    id: number | string,
+    employerId: number | string,
+    job: UpdateJobInput
+): Promise<QueryResult> => {
+    return pool.query(
+        `UPDATE kantowork.job_posts
+            SET title = $3,
+                description = $4,
+                category = $5,
+                budget = $6,
+                location = $7,
+                arrangement = $8,
+                status = COALESCE($9, status)
+          WHERE id = $1 AND employer_id = $2
+          RETURNING *`,
+        [
+            id,
+            employerId,
+            job.title,
+            job.description,
+            job.category,
+            job.budget,
+            job.location,
+            job.arrangement,
+            job.status ?? null,
+        ]
+    );
+};
+

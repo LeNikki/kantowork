@@ -2,21 +2,40 @@
 
 import { useState } from "react";
 import { Banknote, MapPin, Users } from "lucide-react";
-import { STATUS_META, type JobPost } from "@/lib/jobs";
+import { STATUS_META, type JobPost, type NewJobInput, type JobStatus } from "@/lib/jobs";
+import { useCurrentUser } from "@/lib/user-context";
 import JobApplicants from "./JobApplicants";
+import CreateJobPost from "./CreateJobPost";
 
 type JobPostCardProps = {
   job: JobPost;
   onMessage?: (job: JobPost) => void;
+  onSave?: (id: number, input: NewJobInput & { status?: JobStatus }) => Promise<void> | void;
 };
 
-export default function JobPostCard({ job, onMessage }: JobPostCardProps) {
+export default function JobPostCard({ job, onMessage, onSave }: JobPostCardProps) {
+  const user = useCurrentUser();
   const [showApplicants, setShowApplicants] = useState(false);
+  const [editJobPost, setEditJobPost] = useState(false);
   const meta = STATUS_META[job.status];
 
   const toggleApplicants = () => {
     setShowApplicants((v) => !v);
   };
+
+  if (editJobPost) {
+    return (
+      <CreateJobPost
+        key={job.id}
+        user={user}
+        open={editJobPost}
+        onOpenChange={setEditJobPost}
+        onPost={() => {}}
+        job={job}
+        onSave={onSave}
+      />
+    );
+  }
 
   return (
     <article className="rounded-xl border border-black/10 bg-surface p-5 dark:border-white/10">
@@ -69,10 +88,10 @@ export default function JobPostCard({ job, onMessage }: JobPostCardProps) {
           </button>
           <button
             type="button"
-            onClick={() => onMessage?.(job)}
+            onClick={() => setEditJobPost(true)}
             className="h-10 flex-1 rounded-lg border border-black/10 bg-background px-4 text-sm font-medium hover:border-primary/60 hover:text-primary dark:border-white/10 sm:flex-none"
           >
-            Message
+            Edit Post
           </button>
         </div>
       </div>

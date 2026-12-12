@@ -3,9 +3,12 @@ import path from 'path';
 import { Request, Response, NextFunction } from 'express';
 import {
     listApplicationsForJobService,
+    listMyApplicationsService,
     getApplicationService,
     createApplicationService,
     updateApplicationStatusService,
+    updateGigStatusService,
+    listEmployerBillablesService,
     findAttachmentForDownloadService,
 } from '../services/applicationService';
 import {
@@ -59,6 +62,32 @@ export const listApplicationsForJobController = async (
     }
 };
 
+export const listEmployerBillablesController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const billables = await listEmployerBillablesService(req.user!.id);
+        res.json({ billables });
+    } catch (err) {
+        handleError(err, res, next);
+    }
+};
+
+export const listMyApplicationsController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const applications = await listMyApplicationsService(req.user!.id);
+        res.json({ applications });
+    } catch (err) {
+        handleError(err, res, next);
+    }
+};
+
 export const getApplicationController = async (
     req: Request,
     res: Response,
@@ -76,6 +105,23 @@ export const getApplicationController = async (
     }
 };
 
+
+export const updateGigStatusController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const application = await updateGigStatusService(
+            req.user!.id,
+            req.params.id as string,
+            req.body.gigStatus
+        );
+        res.json({ application });
+    } catch (err) {
+        handleError(err, res, next);
+    }
+};
 export const updateApplicationStatusController = async (
     req: Request,
     res: Response,

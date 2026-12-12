@@ -2,11 +2,12 @@ import express from 'express';
 import requireAuth from '../middleware/requireAuth';
 import requireRole from '../middleware/requireRole';
 import validateErrors from '../middleware/validate';
-import { createJobValidator, jobIdValidator } from '../validators/jobValidators';
+import { createJobValidator, jobIdValidator, updateJobValidator } from '../validators/jobValidators';
 import {
     listJobsController,
     createJobController,
     getJobController,
+    updateJobController,
 } from '../controllers/jobController';
 
 const router = express.Router();
@@ -20,6 +21,16 @@ router.post(
     createJobValidator,
     validateErrors,
     createJobController
+);
+
+router.put(
+    '/:id',
+    requireAuth,
+    requireRole('employer', 'admin'),
+    jobIdValidator,
+    updateJobValidator,
+    validateErrors,
+    updateJobController
 );
 
 export default router;

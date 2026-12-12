@@ -6,8 +6,9 @@ import ActivityCard from "./ActivityCard";
 import CreateJobPost from "./CreateJobPost";
 import JobPostList, { type JobPostFilter } from "./JobPostList";
 import Navbar from "./Navbar";
-import { createJob, fetchJobs, type JobPost } from "@/lib/jobs";
+import { createJob, fetchJobs, updateJob, type JobPost, type NewJobInput, type JobStatus } from "@/lib/jobs";
 import type { User } from "@/lib/session";
+import { UserProvider } from "@/lib/user-context";
 
 const UNREAD_MESSAGES = 5;
 
@@ -77,6 +78,18 @@ export default function EmployerHome({ user }: { user: User }) {
     }
   };
 
+  const savePost = async (id: number, input: NewJobInput & { status?: JobStatus }) => {
+    setError("");
+    try {
+      const saved = await updateJob(id, input);
+      setPosts((prev) => prev.map((p) => (p.id === id ? saved : p)));
+      setToast("Job post updated.");
+    } catch (err) {
+      setError((err as Error).message);
+      throw err;
+    }
+  };
+
   const openComposer = () => {
     setComposerOpen(true);
     requestAnimationFrame(() =>
@@ -94,57 +107,60 @@ export default function EmployerHome({ user }: { user: User }) {
   };
 
   return (
-    <div className="min-h-dvh">
-      <Navbar user={user} />
+    <UserProvider user={user}>
+      <div className="min-h-dvh">
+        <Navbar user={user} />
 
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {error && (
-          <p
-            role="alert"
-            className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
-          >
-            {error}
-          </p>
-        )}
+        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          {error && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+            >
+              {error}
+            </p>
+          )}
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="flex min-w-0 flex-col gap-6">
-            <CreateJobPost
-              user={user}
-              open={composerOpen}
-              onOpenChange={setComposerOpen}
-              onPost={addPost}
-            />
-            {loading ? (
-              <p className="rounded-xl border border-black/10 bg-surface px-5 py-8 text-center text-sm text-zinc-500 dark:border-white/10">
-                Loading your job posts…
-              </p>
-            ) : (
-              <JobPostList
-                posts={posts}
-                filter={filter}
-                onFilterChange={setFilter}
-                onCreateFirst={openComposer}
-                onMessage={handleMessage}
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <CreateJobPost
+                user={user}
+                open={composerOpen}
+                onOpenChange={setComposerOpen}
+                onPost={addPost}
               />
-            )}
-          </div>
-
-          <aside aria-label="Hiring activity" className="hidden md:block">
-            <div className="sticky top-24">
-              <ActivityCard stats={stats} />
+              {loading ? (
+                <p className="rounded-xl border border-black/10 bg-surface px-5 py-8 text-center text-sm text-zinc-500 dark:border-white/10">
+                  Loading your job posts…
+                </p>
+              ) : (
+                <JobPostList
+                  posts={posts}
+                  filter={filter}
+                  onFilterChange={setFilter}
+                  onCreateFirst={openComposer}
+                  onMessage={handleMessage}
+                  onSave={savePost}
+                />
+              )}
             </div>
-          </aside>
-        </div>
-      </main>
 
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
-        {toast && (
-          <p className="composer-in rounded-lg border border-black/10 bg-background px-4 py-2.5 text-sm font-medium shadow-lg dark:border-white/10">
-            {toast}
-          </p>
-        )}
+            <aside aria-label="Hiring activity" className="hidden md:block">
+              <div className="sticky top-24">
+                <ActivityCard stats={stats} />
+              </div>
+            </aside>
+          </div>
+        </main>
+
+        <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+          {toast && (
+            <p className="composer-in rounded-lg border border-black/10 bg-background px-4 py-2.5 text-sm font-medium shadow-lg dark:border-white/10">
+              {toast}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
+    </UserProvider>
   );
 }

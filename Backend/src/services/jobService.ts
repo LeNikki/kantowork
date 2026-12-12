@@ -67,3 +67,48 @@ export const getJobService = async (jobId: number | string) => {
     return JobPost.fromRow(result.rows[0]).toJSON();
 };
 
+export interface UpdateJobServiceInput {
+    title: string;
+    description: string;
+    category: string;
+    budget: string;
+    location: string;
+    arrangement: string;
+    status?: string;
+}
+
+export const updateJobService = async (
+    jobId: number | string,
+    userId: number | string,
+    input: UpdateJobServiceInput,
+    isAdmin = false
+) => {
+    const existing = await jobQueries.findJobById(jobId);
+    if (!existing.rows.length) {
+        const err: any = new Error('Job post not found');
+        err.status = 404;
+        throw err;
+    }
+
+    const job = existing.rows[0];
+    if (!isAdmin && String(job.employer_id) !== String(userId)) {
+        const err: any = new Error('Not allowed to edit this job post');
+        err.status = 403;
+        throw err;
+    }
+
+    const status = typeof input.status === 'string' ? input.status : undefined;
+    const updated = await jobQueries.updateJob(jobId, job.employer_id, {
+        title: input.title.trim(),
+        description: input.description.trim(),
+        category: input.category,
+        budget: input.budget.trim(),
+        location: input.location.trim(),
+        arrangement: input.arrangement,
+        status,
+    });
+
+    const result = await jobQueries.findJobById(updated.rows[0]?.id ?? jobId);
+    return JobPost.fromRow(result.rows[0]).toJSON();
+};
+
