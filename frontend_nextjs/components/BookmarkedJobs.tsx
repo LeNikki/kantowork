@@ -21,7 +21,7 @@ export default function BookmarkedJobs({ user }: { user: User }) {
   useEffect(() => {
     let alive = true;
 
-    fetchJobs()
+    fetchJobs({ status: "open" })
       .then((nextJobs) => {
         if (alive) setJobs(nextJobs);
       })

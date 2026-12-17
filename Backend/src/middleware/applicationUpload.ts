@@ -14,6 +14,10 @@ export const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads', 'applicati
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 export const ALLOWED_TYPES: Record<string, string[]> = {
+    '.png': ['image/png', 'application/octet-stream'],
+    '.jpg': ['image/jpeg', 'application/octet-stream'],
+    '.jpeg': ['image/jpeg', 'application/octet-stream'],
+    '.webp': ['image/webp', 'application/octet-stream'],
     '.pdf': ['application/pdf'],
     '.doc': ['application/msword', 'application/octet-stream'],
     '.docx': [
@@ -121,3 +125,36 @@ export const isAllowedExtension = (filename: string): boolean => {
     return Boolean(ALLOWED_TYPES[ext]);
 };
 
+
+const paymentProofUpload = multer({
+    storage,
+    limits: { fileSize: TRANSPORT_FILE_LIMIT, files: 1 },
+    fileFilter: (req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
+        const ext = path.extname(file.originalname).toLowerCase();
+        const mime = (file.mimetype || '').toLowerCase();
+        const mimes = ALLOWED_TYPES[ext];
+        if (!mimes) {
+            return cb(new Error(`"${file.originalname}" is not supported. Attach an image or PDF file.`));
+        }
+        if (mime && !mimes.includes(mime)) {
+            return cb(new Error(`"${file.originalname}" does not look like a valid ${ext.slice(1).toUpperCase()} file.`));
+        }
+        cb(null, true);
+    },
+});
+
+export const handlePaymentProofUpload = (req: Request, res: Response, next: NextFunction): void => {
+    paymentProofUpload.single('proof')(req, res, (err: any) => {
+        if (!err) return next();
+        if (req.file) cleanupUploadedFiles([req.file as Express.Multer.File]);
+        if (err instanceof multer.MulterError) {
+            if (err.code === 'LIMIT_FILE_SIZE') {
+                res.status(413).json({ error: `File must be ${MAX_FILE_LABEL} or smaller.` });
+                return;
+            }
+            res.status(400).json({ error: err.message });
+            return;
+        }
+        res.status(400).json({ error: err.message || 'Upload failed. Please try again.' });
+    });
+};

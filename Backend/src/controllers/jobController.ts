@@ -4,6 +4,7 @@ import {
     createJobService,
     getJobService,
     updateJobService,
+    deleteJobService,
 } from '../services/jobService';
 
 export const listJobsController = async (
@@ -71,6 +72,26 @@ export const updateJobController = async (
             req.user?.role === 'admin'
         );
         res.json({ message: 'Job updated', job });
+    } catch (err: any) {
+        if (err.status) {
+            return res.status(err.status).json({ error: err.message });
+        }
+        next(err);
+    }
+};
+
+export const deleteJobController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void | Response> => {
+    try {
+        await deleteJobService(
+            req.params.id as string,
+            req.user!.id,
+            req.user?.role === 'admin'
+        );
+        res.json({ message: 'Job post permanently deleted' });
     } catch (err: any) {
         if (err.status) {
             return res.status(err.status).json({ error: err.message });

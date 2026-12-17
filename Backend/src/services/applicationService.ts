@@ -56,7 +56,7 @@ const toAttachment = (row: any) => ({
     createdAt: toIso(row.created_at),
 });
 
-const toApplication = (row: any, attachments: any[]) => ({
+const toApplication = (row: any, attachments: any[], events: any[] = []) => ({
     id: row.id,
     jobId: row.job_id,
     jobTitle: row.job_title,
@@ -78,13 +78,26 @@ const toApplication = (row: any, attachments: any[]) => ({
         hourlyRate: row.hourly_rate ?? '',
         location: row.freelancer_location ?? '',
         availability: row.availability ?? '',
+        gcashNumber: row.freelancer_gcash_number ?? '',
     },
     coverLetter: row.cover_letter,
     status: row.status,
     gigStatus: row.gig_status ?? null,
+    paymentReference: row.payment_reference ?? '',
+    paymentProofName: row.payment_proof_name ?? '',
+    paymentSubmittedAt: row.payment_submitted_at ? toIso(row.payment_submitted_at) : null,
+    paymentReceivedAt: row.payment_received_at ? toIso(row.payment_received_at) : null,
+    completedAt: row.completed_at ? toIso(row.completed_at) : null,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
     attachments: attachments.map(toAttachment),
+    events: events.map((e) => ({
+        id: e.id,
+        stage: e.stage,
+        reference: e.reference ?? '',
+        proofName: e.proof_name ?? '',
+        createdAt: toIso(e.created_at),
+    })),
     canManage: Boolean(row.can_manage),
     mine: Boolean(row.mine),
 });
@@ -116,25 +129,40 @@ export const listApplicationsForJobService = async (
 
 export const listMyApplicationsService = async (userId: number | string) => {
     const result = await applicationQueries.listApplicationsForFreelancer(userId);
-    return result.rows.map((row) => ({
-        id: row.id,
-        jobId: row.job_id,
-        status: row.status,
-        gigStatus: row.gig_status ?? null,
-        coverLetter: row.cover_letter,
-        createdAt: toIso(row.created_at),
-        updatedAt: toIso(row.updated_at),
-        job: {
-            id: row.job_id,
-            title: row.job_title,
-            description: row.job_description,
-            budget: row.job_budget,
-            location: row.job_location,
-            arrangement: row.job_arrangement,
-            category: row.job_category,
-            status: row.job_status,
-            employerName: row.employer_name,
-        },
+    return Promise.all(result.rows.map(async (row) => {
+        const events = await applicationQueries.listApplicationEvents(row.id);
+        return {
+            id: row.id,
+            jobId: row.job_id,
+            status: row.status,
+            gigStatus: row.gig_status ?? null,
+            coverLetter: row.cover_letter,
+            createdAt: toIso(row.created_at),
+            updatedAt: toIso(row.updated_at),
+            paymentReference: row.payment_reference ?? '',
+            paymentProofName: row.payment_proof_name ?? '',
+            paymentSubmittedAt: row.payment_submitted_at ? toIso(row.payment_submitted_at) : null,
+            paymentReceivedAt: row.payment_received_at ? toIso(row.payment_received_at) : null,
+            completedAt: row.completed_at ? toIso(row.completed_at) : null,
+            events: events.rows.map((e: any) => ({
+                id: e.id,
+                stage: e.stage,
+                reference: e.reference ?? '',
+                proofName: e.proof_name ?? '',
+                createdAt: toIso(e.created_at),
+            })),
+            job: {
+                id: row.job_id,
+                title: row.job_title,
+                description: row.job_description,
+                budget: row.job_budget,
+                location: row.job_location,
+                arrangement: row.job_arrangement,
+                category: row.job_category,
+                status: row.job_status,
+                employerName: row.employer_name,
+            },
+        };
     }));
 };
 
@@ -152,8 +180,9 @@ export const getApplicationService = async (
     }
 
     const attachments = await applicationQueries.listAttachments(applicationId);
+    const events = await applicationQueries.listApplicationEvents(applicationId);
 
-    return toApplication(result.rows[0], attachments.rows);
+    return toApplication(result.rows[0], attachments.rows, events.rows);
 };
 
 export interface CreateApplicationInput {
@@ -317,6 +346,16 @@ export const updateApplicationStatusService = async (
             client
         );
 
+        // When someone is hired (approved), move the job post to "ongoing".
+        if (status === 'approved') {
+            await client.query(
+                `UPDATE kantowork.job_posts
+                    SET status = 'ongoing'
+                  WHERE id = $1 AND status IN ('active', 'hiring')`,
+                [existing.rows[0].job_id]
+            );
+        }
+
         await client.query('COMMIT');
     } catch (err) {
         await client.query('ROLLBACK');
@@ -330,20 +369,36 @@ export const updateApplicationStatusService = async (
 
 export const listEmployerBillablesService = async (userId: number | string) => {
     const result = await applicationQueries.listBillablesForEmployer(userId);
-    return result.rows.map((row) => ({
-        id: row.id,
-        jobId: row.job_id,
-        status: row.status,
-        gigStatus: row.gig_status,
-        createdAt: toIso(row.created_at),
-        updatedAt: toIso(row.updated_at),
-        jobTitle: row.job_title,
-        jobBudget: row.job_budget,
-        jobLocation: row.job_location,
-        jobArrangement: row.job_arrangement,
-        jobCategory: row.job_category,
-        freelancerName: row.freelancer_name,
-        freelancerEmail: row.freelancer_email,
+    return Promise.all(result.rows.map(async (row) => {
+        const events = await applicationQueries.listApplicationEvents(row.id);
+        return {
+            id: row.id,
+            jobId: row.job_id,
+            status: row.status,
+            gigStatus: row.gig_status,
+            createdAt: toIso(row.created_at),
+            updatedAt: toIso(row.updated_at),
+            paymentReference: row.payment_reference ?? '',
+            paymentProofName: row.payment_proof_name ?? '',
+            paymentSubmittedAt: row.payment_submitted_at ? toIso(row.payment_submitted_at) : null,
+            paymentReceivedAt: row.payment_received_at ? toIso(row.payment_received_at) : null,
+            completedAt: row.completed_at ? toIso(row.completed_at) : null,
+            jobTitle: row.job_title,
+            jobBudget: row.job_budget,
+            jobLocation: row.job_location,
+            jobArrangement: row.job_arrangement,
+            jobCategory: row.job_category,
+            freelancerName: row.freelancer_name,
+            freelancerEmail: row.freelancer_email,
+            freelancerGcashNumber: row.freelancer_gcash_number ?? '',
+            events: events.rows.map((e: any) => ({
+                id: e.id,
+                stage: e.stage,
+                reference: e.reference ?? '',
+                proofName: e.proof_name ?? '',
+                createdAt: toIso(e.created_at),
+            })),
+        };
     }));
 };
 
@@ -383,11 +438,99 @@ export const updateGigStatusService = async (
     }
 
     const updated = await applicationQueries.updateGigStatus(applicationId, gigStatus);
+
+    // When the employer marks the gig as done, move the job out of Ongoing.
+    // The completed gig is surfaced in Billables for both sides.
+    if (gigStatus === 'done') {
+        await pool.query(
+            `UPDATE kantowork.job_posts
+                SET status = 'closed'
+              WHERE id = $1 AND status = 'ongoing'`,
+            [app.job_id]
+        );
+    }
+
     return {
         id: updated.rows[0].id,
         status: updated.rows[0].status,
         gigStatus: updated.rows[0].gig_status,
         updatedAt: toIso(updated.rows[0].updated_at),
+    };
+};
+
+export const submitPaymentService = async (
+    userId: number | string,
+    applicationId: number | string,
+    { reference, file }: { reference: string; file?: Express.Multer.File }
+) => {
+    const result = await applicationQueries.findApplicationForViewer(applicationId, userId);
+    if (!result.rows.length) throw httpError(404, 'Application not found');
+    const app = result.rows[0];
+    if (!app.can_manage) throw httpError(403, 'Only the employer can submit payment');
+    if (app.gig_status !== 'done') {
+        throw httpError(409, 'Payment can only be submitted for gigs marked as done');
+    }
+    if (!reference.trim()) throw httpError(400, 'Payment reference number is required');
+    if (!file) throw httpError(400, 'Payment screenshot/proof is required');
+
+    await applicationQueries.submitPayment(applicationId, {
+        reference: reference.trim(),
+        proofPath: file.filename,
+        proofName: safeOriginalName(file.originalname),
+    });
+    await applicationQueries.createApplicationEvent(applicationId, 'payment_submitted', reference.trim(), safeOriginalName(file.originalname));
+
+    await notificationQueries.createNotification({
+        userId: app.freelancer_id,
+        type: 'application_status',
+        title: 'Payment submitted',
+        body: `Employer submitted payment for “${app.job_title}”. Reference: ${reference.trim()}.`,
+        link: `/applications/${applicationId}`,
+        entityType: 'application',
+        entityId: Number(applicationId),
+    });
+
+    return getApplicationService(userId, applicationId);
+};
+
+export const confirmPaymentReceivedService = async (
+    userId: number | string,
+    applicationId: number | string
+) => {
+    const result = await applicationQueries.findApplicationForViewer(applicationId, userId);
+    if (!result.rows.length) throw httpError(404, 'Application not found');
+    const app = result.rows[0];
+    if (!app.mine) throw httpError(403, 'Only the freelancer can confirm payment receipt');
+    if (app.gig_status !== 'payment_submitted') {
+        throw httpError(409, 'Payment can only be confirmed after employer submits payment');
+    }
+
+    await applicationQueries.confirmPaymentReceived(applicationId);
+    await applicationQueries.createApplicationEvent(applicationId, 'payment_received');
+
+    await notificationQueries.createNotification({
+        userId: app.employer_id,
+        type: 'application_status',
+        title: 'Payment received confirmed',
+        body: `Freelancer confirmed payment receipt for “${app.job_title}”.`,
+        link: `/applications/${applicationId}`,
+        entityType: 'application',
+        entityId: Number(applicationId),
+    });
+
+    return getApplicationService(userId, applicationId);
+};
+
+export const findPaymentProofService = async (
+    userId: number | string,
+    applicationId: number | string
+) => {
+    const result = await applicationQueries.findApplicationForViewer(applicationId, userId);
+    if (!result.rows.length) throw httpError(404, 'Application not found');
+    if (!result.rows[0].payment_proof_path) throw httpError(404, 'Payment proof not found');
+    return {
+        stored_name: result.rows[0].payment_proof_path,
+        original_name: result.rows[0].payment_proof_name || 'payment-proof',
     };
 };
 

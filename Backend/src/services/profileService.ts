@@ -67,6 +67,7 @@ export interface SaveProfileInput {
     availability?: string;
     experienceYears?: number;
     portfolioUrl?: string;
+    gcashNumber?: string;
 }
 
 export const saveProfileService = async (
@@ -85,6 +86,7 @@ export const saveProfileService = async (
             ? (input.experienceYears as number)
             : 0,
         portfolioUrl: (input.portfolioUrl ?? '').trim(),
+        gcashNumber: (input.gcashNumber ?? '').trim(),
     });
 
     const result = await profileQueries.upsertProfile(userId, profile);

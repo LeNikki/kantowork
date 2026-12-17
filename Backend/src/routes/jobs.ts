@@ -8,6 +8,7 @@ import {
     createJobController,
     getJobController,
     updateJobController,
+    deleteJobController,
 } from '../controllers/jobController';
 
 const router = express.Router();
@@ -31,6 +32,15 @@ router.put(
     updateJobValidator,
     validateErrors,
     updateJobController
+);
+
+router.delete(
+    '/:id',
+    requireAuth,
+    requireRole('employer', 'admin'),
+    jobIdValidator,
+    validateErrors,
+    deleteJobController
 );
 
 export default router;

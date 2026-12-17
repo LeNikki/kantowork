@@ -112,3 +112,38 @@ export const updateJobService = async (
     return JobPost.fromRow(result.rows[0]).toJSON();
 };
 
+export const deleteJobService = async (
+    jobId: number | string,
+    userId: number | string,
+    isAdmin = false
+) => {
+    const existing = await jobQueries.findJobById(jobId);
+    if (!existing.rows.length) {
+        const err: any = new Error('Job post not found');
+        err.status = 404;
+        throw err;
+    }
+
+    const job = existing.rows[0];
+    if (!isAdmin && String(job.employer_id) !== String(userId)) {
+        const err: any = new Error('Not allowed to delete this job post');
+        err.status = 403;
+        throw err;
+    }
+
+    if (job.status === 'ongoing') {
+        const err: any = new Error('Ongoing jobs cannot be deleted');
+        err.status = 409;
+        throw err;
+    }
+
+    const deleted = await jobQueries.deleteJob(jobId, job.employer_id);
+    if (!deleted.rows.length) {
+        const err: any = new Error('Job post could not be deleted');
+        err.status = 409;
+        throw err;
+    }
+
+    return { id: job.id };
+};
+

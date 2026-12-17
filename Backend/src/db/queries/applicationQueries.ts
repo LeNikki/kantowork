@@ -119,6 +119,7 @@ export const findApplicationForViewer = (
                 fp.hourly_rate,
                 fp.location   AS freelancer_location,
                 fp.availability,
+                fp.gcash_number AS freelancer_gcash_number,
                 (j.employer_id = $2) AS can_manage,
                 (a.freelancer_id = $2) AS mine
            FROM kantowork.applications a
@@ -153,6 +154,11 @@ export const listApplicationsForFreelancer = (
                 a.cover_letter,
                 a.created_at,
                 a.updated_at,
+                a.payment_reference,
+                a.payment_proof_name,
+                a.payment_submitted_at,
+                a.payment_received_at,
+                a.completed_at,
                 j.title       AS job_title,
                 j.description AS job_description,
                 j.budget      AS job_budget,
@@ -238,6 +244,63 @@ export const updateGigStatus = (
     );
 };
 
+export const submitPayment = (
+    applicationId: number | string,
+    data: { reference: string; proofPath: string; proofName: string }
+): Promise<QueryResult> => {
+    return pool.query(
+        `UPDATE kantowork.applications
+            SET payment_reference = $2,
+                payment_proof_path = $3,
+                payment_proof_name = $4,
+                payment_submitted_at = NOW(),
+                gig_status = 'payment_submitted',
+                updated_at = NOW()
+          WHERE id = $1
+          RETURNING *`,
+        [applicationId, data.reference, data.proofPath, data.proofName]
+    );
+};
+
+export const confirmPaymentReceived = (
+    applicationId: number | string
+): Promise<QueryResult> => {
+    return pool.query(
+        `UPDATE kantowork.applications
+            SET payment_received_at = NOW(),
+                completed_at = NOW(),
+                gig_status = 'completed',
+                updated_at = NOW()
+          WHERE id = $1
+          RETURNING *`,
+        [applicationId]
+    );
+};
+
+export const createApplicationEvent = (
+    applicationId: number | string,
+    stage: string,
+    reference = '',
+    proofName = ''
+): Promise<QueryResult> => {
+    return pool.query(
+        `INSERT INTO kantowork.application_events (application_id, stage, reference, proof_name)
+         VALUES ($1, $2, $3, $4)
+         RETURNING *`,
+        [applicationId, stage, reference, proofName]
+    );
+};
+
+export const listApplicationEvents = (applicationId: number | string): Promise<QueryResult> => {
+    return pool.query(
+        `SELECT id, stage, reference, proof_name, created_at
+           FROM kantowork.application_events
+          WHERE application_id = $1
+          ORDER BY created_at ASC, id ASC`,
+        [applicationId]
+    );
+};
+
 export const listBillablesForEmployer = (employerId: number | string): Promise<QueryResult> => {
     return pool.query(
         `SELECT a.id,
@@ -246,18 +309,25 @@ export const listBillablesForEmployer = (employerId: number | string): Promise<Q
                 a.gig_status,
                 a.updated_at,
                 a.created_at,
+                a.payment_reference,
+                a.payment_proof_name,
+                a.payment_submitted_at,
+                a.payment_received_at,
+                a.completed_at,
                 j.title       AS job_title,
                 j.budget      AS job_budget,
                 j.location    AS job_location,
                 j.arrangement AS job_arrangement,
                 j.category    AS job_category,
                 u.name        AS freelancer_name,
-                u.email       AS freelancer_email
+                u.email       AS freelancer_email,
+                fp.gcash_number AS freelancer_gcash_number
            FROM kantowork.applications a
            JOIN kantowork.job_posts j ON j.id = a.job_id
            JOIN kantowork.users u ON u.id = a.freelancer_id
+           LEFT JOIN kantowork.freelancer_profiles fp ON fp.user_id = a.freelancer_id
           WHERE j.employer_id = $1
-            AND a.gig_status = 'done'
+            AND a.gig_status IN ('done', 'payment_submitted', 'completed')
           ORDER BY a.updated_at DESC`,
         [employerId]
     );

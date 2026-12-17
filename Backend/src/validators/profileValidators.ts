@@ -67,5 +67,12 @@ export const updateProfileValidator = [
         .withMessage('Portfolio link must be a full URL, e.g. https://...')
         .isLength({ max: 255 })
         .withMessage('Portfolio link is too long'),
+
+    body('gcashNumber')
+        .optional({ values: 'falsy' })
+        .isString()
+        .trim()
+        .isLength({ max: 32 })
+        .withMessage('GCash number is too long'),
 ];
 

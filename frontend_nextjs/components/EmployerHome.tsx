@@ -6,7 +6,7 @@ import ActivityCard from "./ActivityCard";
 import CreateJobPost from "./CreateJobPost";
 import JobPostList, { type JobPostFilter } from "./JobPostList";
 import Navbar from "./Navbar";
-import { createJob, fetchJobs, updateJob, type JobPost, type NewJobInput, type JobStatus } from "@/lib/jobs";
+import { createJob, deleteJob, fetchJobs, updateJob, type JobPost, type NewJobInput, type JobStatus } from "@/lib/jobs";
 import type { User } from "@/lib/session";
 import { UserProvider } from "@/lib/user-context";
 
@@ -90,6 +90,20 @@ export default function EmployerHome({ user }: { user: User }) {
     }
   };
 
+  const removePosts = async (ids: number[]) => {
+    setError("");
+    try {
+      for (const id of ids) {
+        await deleteJob(id);
+      }
+      setPosts((prev) => prev.filter((p) => !ids.includes(p.id)));
+      setToast(ids.length === 1 ? "Job post permanently deleted." : `${ids.length} job posts permanently deleted.`);
+    } catch (err) {
+      setError((err as Error).message);
+      throw err;
+    }
+  };
+
   const openComposer = () => {
     setComposerOpen(true);
     requestAnimationFrame(() =>
@@ -141,6 +155,7 @@ export default function EmployerHome({ user }: { user: User }) {
                   onCreateFirst={openComposer}
                   onMessage={handleMessage}
                   onSave={savePost}
+                  onDeleteMany={removePosts}
                 />
               )}
             </div>

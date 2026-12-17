@@ -87,7 +87,7 @@ export const updateJobValidator = [
 
     body('status')
         .optional()
-        .isIn(['active', 'hiring', 'closed'])
-        .withMessage('Status must be active, hiring, or closed'),
+        .isIn(['active', 'hiring', 'ongoing', 'closed'])
+        .withMessage('Status must be active, hiring, ongoing, or closed'),
 ];
 

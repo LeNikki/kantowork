@@ -149,3 +149,15 @@ export const updateJob = (
     );
 };
 
+export const deleteJob = (
+    id: number | string,
+    employerId: number | string
+): Promise<QueryResult> => {
+    return pool.query(
+        `DELETE FROM kantowork.job_posts
+          WHERE id = $1 AND employer_id = $2 AND status <> 'ongoing'
+          RETURNING id`,
+        [id, employerId]
+    );
+};
+

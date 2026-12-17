@@ -9,6 +9,9 @@ import {
     updateApplicationStatusService,
     updateGigStatusService,
     listEmployerBillablesService,
+    submitPaymentService,
+    confirmPaymentReceivedService,
+    findPaymentProofService,
     findAttachmentForDownloadService,
 } from '../services/applicationService';
 import {
@@ -140,6 +143,43 @@ export const updateApplicationStatusController = async (
     }
 };
 
+export const submitPaymentController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const application = await submitPaymentService(
+            req.user!.id,
+            req.params.id as string,
+            {
+                reference: String(req.body?.reference ?? ''),
+                file: req.file,
+            }
+        );
+        res.json({ message: 'Payment submitted', application });
+    } catch (err) {
+        if (req.file) cleanupUploadedFiles([req.file]);
+        handleError(err, res, next);
+    }
+};
+
+export const confirmPaymentController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const application = await confirmPaymentReceivedService(
+            req.user!.id,
+            req.params.id as string
+        );
+        res.json({ message: 'Payment receipt confirmed', application });
+    } catch (err) {
+        handleError(err, res, next);
+    }
+};
+
 export const downloadAttachmentController = async (
     req: Request,
     res: Response,
@@ -173,3 +213,24 @@ export const downloadAttachmentController = async (
     }
 };
 
+
+export const downloadPaymentProofController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void | Response> => {
+    try {
+        const attachment = await findPaymentProofService(
+            req.user!.id,
+            req.params.id as string
+        );
+        const absolutePath = path.join(UPLOAD_DIR, attachment.stored_name);
+        if (!fs.existsSync(absolutePath)) {
+            return res.status(404).json({ error: 'Payment proof file is missing' });
+        }
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        return res.sendFile(absolutePath);
+    } catch (err) {
+        handleError(err, res, next);
+    }
+};

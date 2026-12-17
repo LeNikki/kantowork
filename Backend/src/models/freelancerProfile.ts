@@ -8,6 +8,7 @@ export interface FreelancerProfileProps {
     availability?: string;
     experienceYears?: number;
     portfolioUrl?: string;
+    gcashNumber?: string;
     updatedAt?: string | Date | null;
 }
 
@@ -21,6 +22,7 @@ export class FreelancerProfile {
     availability: string;
     experienceYears: number;
     portfolioUrl: string;
+    gcashNumber: string;
     updatedAt: string | Date | null;
 
     constructor({
@@ -33,6 +35,7 @@ export class FreelancerProfile {
         availability = '',
         experienceYears = 0,
         portfolioUrl = '',
+        gcashNumber = '',
         updatedAt = null,
     }: FreelancerProfileProps) {
         this.userId = userId;
@@ -44,6 +47,7 @@ export class FreelancerProfile {
         this.availability = availability;
         this.experienceYears = experienceYears;
         this.portfolioUrl = portfolioUrl;
+        this.gcashNumber = gcashNumber;
         this.updatedAt = updatedAt;
     }
 
@@ -58,6 +62,7 @@ export class FreelancerProfile {
             availability: row.availability,
             experienceYears: row.experience_years,
             portfolioUrl: row.portfolio_url,
+            gcashNumber: row.gcash_number ?? '',
             updatedAt: row.updated_at,
         });
     }
@@ -77,6 +82,7 @@ export class FreelancerProfile {
             availability: this.availability,
             experienceYears: this.experienceYears,
             portfolioUrl: this.portfolioUrl,
+            gcashNumber: this.gcashNumber,
             updatedAt: this.updatedAt,
         };
     }

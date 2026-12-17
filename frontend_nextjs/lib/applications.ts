@@ -257,13 +257,15 @@ export async function downloadAttachment(
   URL.revokeObjectURL(url);
 }
 
-export type GigStatus = "not_started" | "ongoing" | "for_review" | "done";
+export type GigStatus = "not_started" | "ongoing" | "for_review" | "done" | "payment_submitted" | "completed";
 
 export const GIG_STATUS_LABELS: Record<GigStatus, string> = {
   not_started: "Not yet started",
   ongoing: "Ongoing",
   for_review: "For review",
   done: "Done",
+  payment_submitted: "Payment submitted",
+  completed: "Completed",
 };
 
 export type MyApplication = {
@@ -274,6 +276,12 @@ export type MyApplication = {
   coverLetter: string;
   createdAt: string;
   updatedAt: string;
+  paymentReference: string;
+  paymentProofName: string;
+  paymentSubmittedAt: string | null;
+  paymentReceivedAt: string | null;
+  completedAt: string | null;
+  events: PaymentEvent[];
   job: {
     id: number;
     title: string;
@@ -298,10 +306,19 @@ export async function updateGigStatus(
 ): Promise<{ id: number; gigStatus: GigStatus }> {
   const data = await api<{ application: { id: number; gigStatus: GigStatus } }>(
     `/api/applications/${applicationId}/gig-status`,
-    { method: "PATCH", body: JSON.stringify({ gigStatus }) }
+    { gigStatus },
+    { method: "PATCH" }
   );
   return data.application;
 }
+
+export type PaymentEvent = {
+  id: number;
+  stage: string;
+  reference: string;
+  proofName: string;
+  createdAt: string;
+};
 
 export type EmployerBillable = {
   id: number;
@@ -310,6 +327,11 @@ export type EmployerBillable = {
   gigStatus: GigStatus | null;
   createdAt: string;
   updatedAt: string;
+  paymentReference: string;
+  paymentProofName: string;
+  paymentSubmittedAt: string | null;
+  paymentReceivedAt: string | null;
+  completedAt: string | null;
   jobTitle: string;
   jobBudget: string;
   jobLocation: string;
@@ -317,9 +339,56 @@ export type EmployerBillable = {
   jobCategory: string;
   freelancerName: string;
   freelancerEmail: string;
+  freelancerGcashNumber: string;
+  events: PaymentEvent[];
 };
 
 export async function fetchEmployerBillables(): Promise<EmployerBillable[]> {
   const data = await api<{ billables: EmployerBillable[] }>("/api/applications/billables");
   return data.billables;
+}
+
+export async function fetchMyGcashNumber(): Promise<string> {
+  const data = await api<{ gcashNumber: string }>("/api/profile/gcash/me");
+  return data.gcashNumber ?? "";
+}
+
+export async function saveMyGcashNumber(gcashNumber: string): Promise<string> {
+  const data = await api<{ gcashNumber: string }>("/api/profile/gcash", { gcashNumber }, { method: "PUT" });
+  return data.gcashNumber ?? "";
+}
+
+export async function submitPaymentProof(
+  applicationId: number,
+  reference: string,
+  file: File
+): Promise<void> {
+  const form = new FormData();
+  form.set("reference", reference);
+  form.set("proof", file);
+
+  const token = getToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`/api/applications/${applicationId}/payment`, {
+    method: "POST",
+    headers,
+    body: form,
+  });
+
+  if (res.status === 401 && token) clearToken();
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(errorMessage(data, res.status));
+  }
+}
+
+export async function confirmPaymentReceived(applicationId: number): Promise<void> {
+  await api(`/api/applications/${applicationId}/payment/confirm`, {}, { method: "POST" });
+}
+
+export function paymentProofUrl(applicationId: number): string {
+  return `/api/applications/${applicationId}/payment-proof`;
 }

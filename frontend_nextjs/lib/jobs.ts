@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 
-export type JobStatus = "active" | "hiring" | "closed" | "expired";
+export type JobStatus = "active" | "hiring" | "ongoing" | "closed" | "expired";
 
 export type JobArrangement = "Remote" | "On-site";
 
@@ -118,6 +118,10 @@ export async function updateJob(id: number, input: NewJobInput & { status?: JobS
   return toJobPost(data.job);
 }
 
+export async function deleteJob(id: number): Promise<void> {
+  await api<{ message: string }>(`/api/jobs/${id}`, undefined, { method: "DELETE" });
+}
+
 export const JOB_CATEGORIES = [
   "Tech & Development",
   "Creative & Design",
@@ -144,6 +148,12 @@ export const STATUS_META: Record<
     dot: "bg-amber-400",
     text: "text-amber-700 dark:text-amber-400",
     badge: "bg-amber-50 dark:bg-amber-400/10",
+  },
+  ongoing: {
+    label: "Ongoing",
+    dot: "bg-blue-500",
+    text: "text-blue-700 dark:text-blue-400",
+    badge: "bg-blue-50 dark:bg-blue-500/10",
   },
   closed: {
     label: "Closed",

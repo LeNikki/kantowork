@@ -69,9 +69,7 @@ export default function CreateJobPost({
   const [budget, setBudget] = useState(job?.budget ?? "");
   const [location, setLocation] = useState(job?.location ?? "");
   const [arrangement, setArrangement] = useState<JobArrangement>(job?.arrangement ?? "Remote");
-  const [status, setStatus] = useState<JobStatus>(
-    job?.status === "closed" ? "closed" : "active"
-  );
+  const [status, setStatus] = useState<JobStatus>(job?.status ?? "active");
   const [files, setFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -89,7 +87,7 @@ export default function CreateJobPost({
     setBudget(job?.budget ?? "");
     setLocation(job?.location ?? "");
     setArrangement(job?.arrangement ?? "Remote");
-    setStatus(job?.status === "closed" ? "closed" : "active");
+    setStatus(job?.status ?? "active");
     setFiles([]);
     setFileError("");
   };
@@ -214,12 +212,18 @@ export default function CreateJobPost({
                 value={status}
                 onChange={(e) => setStatus(e.target.value as JobStatus)}
                 className={`h-9 rounded-lg border px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/25 ${
-                  status === "closed"
+                  status === "closed" || status === "expired"
                     ? "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+                    : status === "ongoing"
+                    ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400"
+                    : status === "hiring"
+                    ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
                     : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
                 }`}
               >
                 <option value="active">Active</option>
+                <option value="hiring">Hiring</option>
+                <option value="ongoing">Ongoing</option>
                 <option value="closed">Closed</option>
               </select>
             )}
